@@ -24,7 +24,7 @@ const backupSchema=z.object({format:z.literal('dsh-sketch-graph'),version:z.lite
 });
 export function GraphWorkspace({loaded,renderBoard,registerClose}:{loaded:Loaded;renderBoard:(loaded:Loaded,graph:GraphEditorProps,onReload:()=>void)=>ReactNode;registerClose:(handler:(()=>void)|null)=>void}){
  const appearance=useAppearance(),owner=loaded.owner;
- const [content,setContent]=useState<GraphContent>(initialGraph),[ready,setReady]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[overview,setOverview]=useState(false),[current,setCurrent]=useState<Loaded>(loaded),[editorEpoch,setEditorEpoch]=useState(0),[selected,setSelected]=useState<string|null>(null),[selectedNode,setSelectedNode]=useState<string|null>(null),[rebind,setRebind]=useState<GraphEdge|null>(null),[locate,setLocate]=useState<GraphEdge|null>(null);
+ const [content,setContent]=useState<GraphContent>(initialGraph),[ready,setReady]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[overview,setOverview]=useState(false),[current,setCurrent]=useState<Loaded>(loaded),[editorEpoch,setEditorEpoch]=useState(0),[selection,setSelection]=useState<{kind:'node'|'edge';id:string}|null>(null),[rebind,setRebind]=useState<GraphEdge|null>(null),[locate,setLocate]=useState<GraphEdge|null>(null);
  const [pending,setPending]=useState<GraphPending|null>(null),[job,setJob]=useState<ImportJob|null>(null),[phase,setPhase]=useState<GraphSavePhase>('clean');
  const [Canvas,setCanvas]=useState<typeof GraphCanvas|null>(null);
  const [canvasError,setCanvasError]=useState(false);
@@ -103,6 +103,11 @@ export function GraphWorkspace({loaded,renderBoard,registerClose}:{loaded:Loaded
  };
  const graphProps:GraphEditorProps={content,nodeId,rebind,onBack:back,onLink:link,onLocate:id=>open(id)};
  const checkpoint=()=>{try{queue.checkpointLayout();}catch(e){setError(e instanceof Error?e.message:'工作流保存失败');}};
+ const selected=selection?.kind==='edge'?selection.id:null;
+ const selectedNode=selection?.kind==='node'?selection.id:null;
+ const select=(kind:'node'|'edge',id:string,active:boolean)=>{
+  setSelection(current=>active?{kind,id}:current?.kind===kind&&current.id===id?null:current);
+ };
  const changeNode=(change:Partial<GraphNode>)=>{if(!selectedNode)return;run(()=>save({...contentRef.current,nodes:contentRef.current.nodes.map(n=>n.id===selectedNode?{...n,...change}:n)}));};
  const connect=(c:Connection)=>run(async()=>{if(!c.source||!c.target)return;const previous=contentRef.current.edges.find(e=>e.id===c.sourceHandle);await save({...contentRef.current,edges:[...contentRef.current.edges,{id:crypto.randomUUID(),sourceNodeId:c.source,targetNodeId:c.target,type:previous?.type??'navigation',anchor:previous?.anchor??{kind:'node'},label:''}]});});
  const backup=async()=>{const docs=z.array(z.object({nodeId:z.string(),drawing:drawingSchema.nullable()})).parse(await rpc('graph/documents',owner,null));download(new Blob([JSON.stringify(backupSchema.parse({format:'dsh-sketch-graph',version:1,content:contentRef.current,documents:contentRef.current.nodes.map(n=>({nodeId:n.id,drawing:docs.find(d=>d.nodeId===n.id)?.drawing??null}))}),null,2)],{type:'application/json'}),'sketch-graph.json');};
@@ -129,16 +134,16 @@ export function GraphWorkspace({loaded,renderBoard,registerClose}:{loaded:Loaded
  if(!overview)return <div key={editorEpoch} style={{height:'100%'}}>{renderBoard(current,graphProps,()=>run(()=>open(nodeId)))}</div>;
  return <main className="board graphWorkspace">
   <header><h1>工作流总览</h1><button disabled={locked} onClick={()=>run(close)}>返回聊天 ×</button></header>
-  <div className="graphToolbar"><button disabled={locked} onClick={()=>run(()=>open(nodeId))}>返回草图</button><button disabled={locked} onClick={()=>run(async()=>{const id=crypto.randomUUID();await save({...contentRef.current,nodes:[...contentRef.current.nodes,{id,name:'新草图',kind:'unclassified',position:{x:(contentRef.current.nodes.length%3)*360,y:Math.floor(contentRef.current.nodes.length/3)*300}}]});setSelectedNode(id);})}>＋ 新建草图</button><details ref={menu} className="graphMore"><summary aria-label="更多工作流操作">更多</summary><div><button disabled={busy} onClick={()=>{menu.current?.removeAttribute('open');run(backup);}}>备份工作流</button><label className="graphImport">恢复备份<input type="file" accept="application/json,.json" disabled={locked} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)run(()=>importFile(f));}}/></label></div></details><span role="status">{opening.current?'正在打开草图…':busy||phase==='saving'?'正在保存…':pending?'保存待确认':phase==='dirty'?'待保存…':'已保存'} · {content.nodes.length} 张草图</span></div>
+  <div className="graphToolbar"><button disabled={locked} onClick={()=>run(()=>open(nodeId))}>返回草图</button><button disabled={locked} onClick={()=>run(async()=>{const id=crypto.randomUUID();await save({...contentRef.current,nodes:[...contentRef.current.nodes,{id,name:'新草图',kind:'unclassified',position:{x:(contentRef.current.nodes.length%3)*360,y:Math.floor(contentRef.current.nodes.length/3)*300}}]});select('node',id,true);})}>＋ 新建草图</button><details ref={menu} className="graphMore"><summary aria-label="更多工作流操作">更多</summary><div><button disabled={busy} onClick={()=>{menu.current?.removeAttribute('open');run(backup);}}>备份工作流</button><label className="graphImport">恢复备份<input type="file" accept="application/json,.json" disabled={locked} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)run(()=>importFile(f));}}/></label></div></details><span role="status">{opening.current?'正在打开草图…':busy||phase==='saving'?'正在保存…':pending?'保存待确认':phase==='dirty'?'待保存…':'已保存'} · {content.nodes.length} 张草图</span></div>
   {error&&<div className="notice" role="alert">{error}</div>}
   {pending&&<div className="notice">有未确认保存的工作流副本。<button disabled={phase==='saving'} onClick={()=>run(()=>queue.retry())}>重试保存</button><button disabled={busy} onClick={()=>{download(new Blob([JSON.stringify(pending)],{type:'application/json'}),'sketch-graph-pending.json');}}>下载本地副本</button><button disabled={busy} onClick={()=>{if(window.confirm('放弃未确认的图布局与关联，重新载入服务器版本？'))run(async()=>{recovery.clearPending(pending.request.mutationId);await loadGraph(true);});}}>载入服务器版本</button></div>}
   {job&&<div className="notice">备份恢复尚未完成，已保留恢复任务。<button disabled={busy} onClick={()=>run(()=>continueImport(job))}>继续恢复</button><button disabled={busy} onClick={()=>{download(new Blob([JSON.stringify(job)],{type:'application/json'}),'sketch-graph-restore-task.json');}}>下载恢复任务</button><button disabled={busy} onClick={()=>{if(window.confirm('结束恢复任务？已恢复的节点保留，未完成节点可手动删除。'))run(async()=>{await recovery.clearImport(job.graph.mutationId);queue.reset(graphRef.current);setJob(null);});}}>结束恢复</button></div>}
   <div className="graphBody"><div className="graphCanvas">
    {Canvas?<Canvas theme={appearance.theme} content={content} contentRef={contentRef} thumbnails={thumbnails} revisions={revisions}
-    selected={selected} selectedNode={selectedNode} locate={locate} layoutLocked={layoutLocked} locked={locked}
+    selected={selected} selectedNode={selectedNode} locate={locate?.id===selected?locate:null} layoutLocked={layoutLocked} locked={locked}
     onInit={instance=>{flow.current=instance;}} layout={layout} checkpoint={checkpoint}
-    selectNode={id=>{setSelectedNode(id);setSelected(null);}} openNode={id=>run(()=>open(id))}
-    selectEdge={id=>{setSelected(id);setSelectedNode(null);}} clearSelection={()=>{setSelected(null);setSelectedNode(null);setLocate(null);}}
+    select={select} openNode={id=>run(()=>open(id))}
+    clearSelection={()=>{setSelection(null);setLocate(null);}}
     connect={connect} reconnect={(old,c)=>run(async()=>{if(!c.source||!c.target)return;const anchor=c.source===old.source?(contentRef.current.edges.find(e=>e.id===old.id)?.anchor??{kind:'node' as const}):(contentRef.current.edges.find(e=>e.id===c.sourceHandle)?.anchor??{kind:'node' as const});await save({...contentRef.current,edges:contentRef.current.edges.map(e=>e.id===old.id?{...e,sourceNodeId:c.source!,targetNodeId:c.target!,anchor}:e)});})}/>:
     <div className="graphCanvasLoading" role="status">{canvasError?<><span>工作流视图加载失败</span><button onClick={()=>retryCanvas(value=>value+1)}>重试</button></>:'正在打开工作流…'}</div>}
   </div>

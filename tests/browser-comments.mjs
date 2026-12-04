@@ -86,7 +86,12 @@ try{
  await closePopup();await marker().click();await frame.getByRole('dialog',{name:'批注详情①'}).waitFor();
  await closePopup();await card().getByRole('button',{name:'① 增加导航留白',exact:true}).click();
  assert.equal(await frame.locator('.commentHighlight').getAttribute('data-comment-id'),batch.comments[0].id);
- await commentAction(frame,'使用建议');await frame.getByRole('alert').filter({hasText:'建议已加入输入框'}).waitFor();assert((await input.innerText()).includes(batch.advice.suggestions[0].actionPrompt));assert((await input.innerText()).includes('保留原有任务。'));
+ await input.press('ControlOrMeta+a');
+ assert.equal(await input.evaluate(node=>node.ownerDocument.getSelection()?.toString()),'保留原有任务。');
+ await commentAction(frame,'使用建议');await frame.getByRole('alert').filter({hasText:'建议已加入输入框'}).waitFor();
+ const combinedDraft=await input.innerText();
+ assert(combinedDraft.startsWith('保留原有任务。'));
+ assert(combinedDraft.includes(batch.advice.suggestions[0].actionPrompt));
  await commentAction(frame,'查看指令');assert.equal(await frame.getByLabel('建议指令').inputValue(),batch.advice.suggestions[0].actionPrompt);await frame.getByRole('button',{name:'收起',exact:true}).click();
  await frame.locator('.commentCard').nth(1).getByRole('button',{name:'② 统一卡片间距',exact:true}).click();await frame.getByRole('dialog',{name:'批注详情②'}).getByText('保持布局节奏一致。',{exact:true}).waitFor();
  await card().getByRole('button',{name:'① 增加导航留白',exact:true}).click();

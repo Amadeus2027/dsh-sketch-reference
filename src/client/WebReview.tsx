@@ -13,17 +13,17 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
  const [pathInput,setPathInput]=useState(draft.path);
  const {page,busy,error,setError,read:load}=useWebPreview(owner,read,draft.path);
  const editingPath=!!page&&pathInput!==page.path;
- const [marking,setMarking]=useState(false),[loaded,setLoaded]=useState(false);
+ const [marking,setMarking]=useState(false);
+ const [loadedRevision,setLoadedRevision]=useState<string>();
+ const loaded=!!page&&loadedRevision===page.revision;
  const note=useRef<HTMLInputElement>(null);
  const frame=useRef<HTMLIFrameElement>(null);
+ const lastScroll=useRef<{path:string;x:number;y:number}|null>(null);
  const [view,setView]=useState({width:0,height:0,x:0,y:0});
  const [storageError,setStorageError]=useState(false);
  useLayoutEffect(()=>mountStyles(),[]);
  useEffect(()=>{try{sessionStorage.setItem(key,JSON.stringify(draft));}catch{setStorageError(true);}},[draft,key]);
- useLayoutEffect(()=>{
-  setLoaded(false);
-  setMarking(false);
- },[page?.revision]);
+ useLayoutEffect(()=>setMarking(false),[page?.revision]);
  const open=()=>load(pathInput,next=>{
   setPathInput(next.path);
   setDraft(old=>old.path===next.path?old:{...old,path:next.path});
@@ -31,10 +31,15 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
  const cancelPath=()=>{if(page){setPathInput(page.path);setError('');}};
  const submit=()=>load(draft.path,(next,signal)=>onInsert(reviewInstruction(draft,next,frame.current),signal));
  useEffect(()=>{
-  const win=frame.current?.contentWindow,doc=frame.current?.contentDocument;
-  if(!loaded||!win||!doc)return;
-  const sync=()=>setView({width:win.innerWidth,height:win.innerHeight,x:win.scrollX,y:win.scrollY});
-  const resize=new ResizeObserver(sync);resize.observe(frame.current!);win.addEventListener('scroll',sync);sync();
+  const element=frame.current,win=element?.contentWindow;
+  if(!loaded||!page||!element||!win)return;
+  const sync=()=>{
+   if(frame.current!==element)return;
+   const offset={x:win.scrollX,y:win.scrollY};
+   lastScroll.current={path:page.path,...offset};
+   setView({width:win.innerWidth,height:win.innerHeight,...offset});
+  };
+  const resize=new ResizeObserver(sync);resize.observe(element);win.addEventListener('scroll',sync);sync();
   return ()=>{resize.disconnect();win.removeEventListener('scroll',sync);};
  },[loaded,page]);
  const select=(gesture:Region,pointerType:string)=>{
@@ -53,6 +58,15 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
  const canSubmit=current&&!busy&&!editingPath&&!!draft.note.trim();
  const saved=current?{x:mark.x-view.x,y:mark.y-view.y,w:mark.w,h:mark.h}:null;
  const guidance=storageError?'本标签页暂时无法保存批注草稿':editingPath?'打开新网页，或取消后继续批注':mark&&!current?'网页或视口已变化，请重新圈选':current?'已选区域 · 填写意见后加入聊天':marking?'点击元素，或拖动圈出区域':'选择「圈选区域」开始批注';
+ const previewLoaded=()=>{
+  if(!page)return;
+  const win=frame.current?.contentWindow,previous=lastScroll.current;
+  if(win){
+   if(previous?.path===page.path)win.scrollTo({left:previous.x,top:previous.y,behavior:'instant'});
+   else if(mark?.path===page.path&&mark.revision===page.revision)win.scrollTo({left:mark.scrollX,top:mark.scrollY,behavior:'instant'});
+  }
+  setLoadedRevision(page.revision);
+ };
  return <section className={css.webReview} aria-label="网页批注">
   <header>
    <strong>网页批注</strong>
@@ -68,7 +82,7 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
    {editingPath&&<button type="button" aria-label="取消更改路径" disabled={busy} onClick={cancelPath}>取消</button>}
    <button disabled={busy||!pathInput.trim()}>{busy?'读取中…':page?.path===pathInput?'刷新网页':'打开网页'}</button>
   </form>
-  <div className={css.webViewport}>{page&&<iframe key={page.revision} ref={frame} sandbox="allow-same-origin" referrerPolicy="no-referrer" title="网页排版预览" srcDoc={page.html} onLoad={()=>{setLoaded(true);if(mark?.revision===page.revision)frame.current?.contentWindow?.scrollTo(mark.scrollX,mark.scrollY);}}/>}
+  <div className={css.webViewport}>{page&&<iframe key={page.revision} ref={frame} sandbox="allow-same-origin" referrerPolicy="no-referrer" title="网页排版预览" srcDoc={page.html} onLoad={previewLoaded}/>}
    {!page&&<div className={css.empty} role="status">{busy?'正在载入网页…':error||'输入当前工作区的 HTML 文件路径'}</div>}
    {marking&&<WebRegionSelector saved={saved} disabled={busy} onSelect={select}/>}
   </div>
