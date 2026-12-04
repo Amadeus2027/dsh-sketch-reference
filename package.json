@@ -1,6 +1,6 @@
 {
   "name": "dsh-sketch-reference",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "DeepSeek Harness 原生可视化协作：可编辑草图、参考输入与 Agent 批注",
   "type": "module",
   "main": "lib/index.js",
@@ -26,6 +26,8 @@
     "docs/usage.md",
     "docs/release-v0.6.5.md",
     "docs/release-v0.7.0.md",
+    "docs/release-v0.7.1.md",
+    "docs/release-checklist-v0.7.1.md",
     "CONTRIBUTING.md",
     "docs/installation.md"
   ],
@@ -57,6 +59,8 @@
     "bundle": "tsc -p tsconfig.build.json && tsdown --config tsdown.config.ts && vite build && node build/copy-excalidraw-fonts.mjs && node build/generate-third-party-notices.mjs",
     "dev:editor": "vite --host 127.0.0.1",
     "test:browser": "node tests/browser/smoke.mjs",
+    "test:browser:installation": "node tests/browser/installation.mjs",
+    "test:browser:persistence": "node tests/browser/persistence.mjs",
     "test:browser:comments": "node tests/browser/comments.mjs",
     "test:browser:comment-polish": "node tests/browser/comment-polish.mjs",
     "test:model-comparison": "node tests/browser/model-comparison.mjs",

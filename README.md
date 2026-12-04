@@ -4,9 +4,9 @@
 
 ### 画出想法，交给 DSH
 
-[![Release](https://img.shields.io/github/v/release/Amadeus2027/dsh-sketch-reference?label=release&color=4176e6)](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) [![CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) [![DSH Web main](https://img.shields.io/badge/DSH%20Web%20main-0.2.2--rc.5%20%7C%200.2.3--alpha.2-536DFE)](#快速开始) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Amadeus2027/dsh-sketch-reference?label=release&color=4176e6)](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) [![CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) [![DSH Web v0.7.1](https://img.shields.io/badge/DSH%20Web%200.7.1-0.2.2--rc.5%20%7C%200.2.3--alpha.2-536DFE)](#快速开始) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[**安装**](#快速开始) · [**使用指南**](docs/usage.md) · [**更新记录**](docs/release-v0.7.0.md) · [**English**](README.en.md)
+[**安装**](#快速开始) · [**使用指南**](docs/usage.md) · [**更新记录**](docs/release-v0.7.1.md) · [**English**](README.en.md)
 
 </div>
 
@@ -24,7 +24,7 @@
 | **制作 PPT** | 画出每页的内容分区 → “按这个结构制作可编辑幻灯片” → 继续改指定页 |
 | **讨论某个细节** | 选中元素或查看锚点批注 → 追问、纠正 → 预览并确认画板修改 |
 
-**画板与对话保持接续。** 草图按会话保存，Agent 先读摘要，再按需读取元素细节或 PNG。根草图的修改提议先预览、再确认。main 构建还可提议修改独立图形的填充和描边，以及自动宽度独立文字的字号。锁定、分组与绑定元素需在画板手动调整。
+**画板与对话保持接续。** 草图按会话保存，Agent 先读摘要，再按需读取元素细节或 PNG。根草图的修改提议先预览、再确认。v0.7.1 还可提议修改独立图形的填充和描边，以及自动宽度独立文字的字号。锁定、分组与绑定元素需在画板手动调整。
 
 <details>
 <summary><strong>看实际案例：4 张草图 → 电商网页</strong></summary>
@@ -39,15 +39,15 @@ Windows DSH alpha.2 的真实 DeepSeek 对话读取 4 张草图及关联，生�
 
 ## 快速开始
 
-- **正式版 v0.7.0** 适用于 DSH Web `0.2.1-alpha.1` 和 `0.2.1-alpha.2`，使用下面的安装命令。
-- **DSH Web `0.2.2-rc.5` 或 `0.2.3-alpha.2`** 使用 [main 分支的 CI 安装包](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml?query=branch%3Amain)，或展开下方的源码 ZIP 安装方式。[兼容性验证](docs/dsh-compatibility.md)
+| 插件版本 | DSH Web |
+| --- | --- |
+| v0.7.1 | `0.2.1-alpha.1`、`0.2.1-alpha.2`、`0.2.2-rc.5`、`0.2.3-alpha.2` |
+| v0.7.0 | `0.2.1-alpha.1`、`0.2.1-alpha.2` |
 
-先安装对应版本的 DSH Web 并准备 pnpm。无需另装 Excalidraw 或额外配置 AI 密钥。升级前等待草图保存、导出备份并退出 DSH。
-
-通过官方插件管理器安装 **[v0.7.0 正式包](https://github.com/Amadeus2027/dsh-sketch-reference/releases/tag/v0.7.0)**。
+先安装表中的 DSH Web 并准备 pnpm。到 [GitHub Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) 下载对应版本的 TGZ。发行前可从 [对应提交的成功 CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) 下载候选包。升级前保存草图、导出备份并退出 DSH。[验收范围](docs/release-checklist-v0.7.1.md)
 
 ```sh
-dsh plugin --profile web add https://github.com/Amadeus2027/dsh-sketch-reference/releases/download/v0.7.0/dsh-sketch-reference-0.7.0.tgz
+dsh plugin --profile web add "/绝对路径/dsh-sketch-reference-0.7.1.tgz"
 dsh web
 ```
 
@@ -60,10 +60,10 @@ dsh web
 <details>
 <summary>下载 TGZ／安装 ZIP，本地加入 DSH</summary>
 
-从 [Release](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) 下载 `.tgz` 和 `SHA256SUMS.txt`；[安装 ZIP](https://github.com/Amadeus2027/dsh-sketch-reference/releases/download/v0.7.0/dsh-sketch-reference-0.7.0-installable.zip) 解压后包含相同安装包及校验清单。核验后执行：
+从 [Release](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) 下载 `.tgz` 和 `SHA256SUMS.txt`；对应版本的安装 ZIP 解压后包含相同安装包及校验清单。核验后执行：
 
 ```sh
-dsh plugin --profile web add /绝对路径/dsh-sketch-reference-0.7.0.tgz
+dsh plugin --profile web add "/绝对路径/解压后的安装包.tgz"
 dsh web
 ```
 
@@ -74,7 +74,7 @@ dsh web
 <details>
 <summary>源码 ZIP 解压、构建后直接加入 DSH</summary>
 
-下载 [固定 v0.7.0 源码 ZIP](https://github.com/Amadeus2027/dsh-sketch-reference/archive/refs/tags/v0.7.0.zip)，或使用 [Code → Download ZIP](https://github.com/Amadeus2027/dsh-sketch-reference/archive/refs/heads/main.zip) 获取最新主分支。解压并进入包含 `package.json` 的目录：
+下载 [发行页](https://github.com/Amadeus2027/dsh-sketch-reference/releases)中对应版本的 Source code ZIP，或使用 [Code → Download ZIP](https://github.com/Amadeus2027/dsh-sketch-reference/archive/refs/heads/main.zip) 获取最新主分支。解压并进入包含 `package.json` 的目录：
 
 ```sh
 pnpm install --frozen-lockfile
@@ -100,7 +100,7 @@ dsh web
 <details>
 <summary>兼容性、数据与当前边界</summary>
 
-- 社区插件，适配上述两版 DSH Web；其他宿主版本、移动端和全部插件组合未作兼容承诺。模型读取图像需要视觉能力；基础绘图、保存与导出独立可用。
+- 社区插件，适配上表所列 DSH Web；其他宿主版本、移动端和全部插件组合未作兼容承诺。模型读取图像需要视觉能力；基础绘图、保存与导出独立可用。
 - 最多 100 节点／300 连线，满载仍可能掉帧。整图撤销、搜索、复杂绑定编辑和跨刷新撤销历史尚未提供；批注、改图提议和原生附件发送目前限根草图。
 - 草稿与图片存储在本地 DSH；被模型读取时发送至已配置服务。历史附件尚无自动回收，升级／卸载前请导出备份。模型可能误读或返回无效参数，无法可靠定位时退回文字建议。
 - 本插件提供可编辑参考和协作工具；网页与 PPT 由 DSH Agent 及其工作区工具实现。选区重点不约束其他宿主工具，也不清除聊天历史。
