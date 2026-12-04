@@ -161,3 +161,39 @@ it('separates preview, stale, dismissed and historical applied receipts after un
  expect(proposalLabel(applied,'after',true,true)).toBe('曾应用 · 画板已变化');
  expect(proposalLabel(applied,'undo',false,true)).toBe('曾应用 · 画板已变化');
 });
+
+it('requires an explicit base for a second move of the same target and records replacement',async()=>{
+ const s=await setup(),first=await s.proposal();
+ const replacement=s.input([{op:'move',elementId:'r',x:100,y:80}]);
+ await expect(s.edits.propose(owner,replacement,'retry-move',s.check)).rejects.toMatchObject({code:'MOVE_BASE_REQUIRED'});
+ expect(s.edits.get(owner)?.id).toBe(first.id);
+ const second=await s.edits.propose(owner,{...replacement,moveBase:'pending'},'retry-move',s.check);
+ expect(second.supersedesProposalId).toBe(first.id);
+ expect(s.edits.get(owner)?.id).toBe(second.id);
+ expect(s.drawings.get(owner)?.scene).toEqual(first.before);
+ await expect(s.edits.apply(owner,first.id,first.before,s.check)).rejects.toMatchObject({code:'PROPOSAL_CHANGED'});
+ const newer=await s.drawings.save(owner,{expectedRevision:s.drawing.revision,mutationId:randomUUID(),scene:s.drawing.scene,goal:'新的用途'},s.check);
+ await expect(s.edits.propose(owner,{...replacement,revision:newer.revision,expectedProposalId:second.id,moveBase:'pending'},'stale-base',s.check))
+  .rejects.toMatchObject({code:'MOVE_BASE_UNAVAILABLE'});
+});
+
+it('validates bounded style changes against the original element without allowing unrelated deltas',async()=>{
+ const s=await setup(),style={op:'style' as const,elementId:'r',backgroundColor:'#fff2b3',strokeColor:'#253555',strokeWidth:2,fillStyle:'solid' as const};
+ const proposal=await s.edits.propose(owner,s.input([style]),'restyle',s.check);
+ const scene=structuredClone(proposal.before);
+ const {op:_op,elementId:_id,...change}=style;
+ Object.assign(scene.elements[0]!,change);
+ expect(()=>validateEditScene(proposal,scene)).not.toThrow();
+ const forged=structuredClone(scene);forged.elements[0]!.x++;
+ expect(()=>validateEditScene(proposal,forged)).toThrow('未提议');
+ for(const invalid of [{op:'style',elementId:'r'},{...style,backgroundColor:'url(example)'},{...style,strokeWidth:17},{...style,x:200}]){
+  expect(proposeEditSchema.safeParse({...s.input(),operations:[invalid]}).success).toBe(false);
+ }
+ expect(()=>validateOperations(proposal.before,[{op:'style',elementId:'r',fontSize:28}])).toThrow('独立文字');
+ const text={id:'label',type:'text' as const,x:100,y:200,width:100,height:25,text:'标签',fontSize:20,lineHeight:1.25,autoResize:true};
+ const textProposal={...proposal,before:{...proposal.before,elements:[text]},operations:[{op:'style' as const,elementId:'label',fontSize:28}]};
+ const textScene={...textProposal.before,elements:[{...text,fontSize:28,width:140,height:35}]};
+ expect(()=>validateEditScene(textProposal,textScene)).not.toThrow();
+ expect(()=>validateEditScene(textProposal,{...textScene,elements:[{...textScene.elements[0]!,width:900}]})).toThrow('文字尺寸');
+ expect(()=>validateEditScene(textProposal,{...textScene,elements:[{...textScene.elements[0]!,text:'换文字'}]})).toThrow('未提议');
+});

@@ -18,13 +18,13 @@ try{
  const stats=()=>page.evaluate(async()=>{const r=await fetch('/sketch-reference-test-agent-stats');return r.json();});
  await frame.evaluate(()=>{const base={x:100,y:100,width:100,height:80,angle:0,strokeColor:'#1e1e1e',backgroundColor:'transparent',fillStyle:'solid',strokeWidth:1,strokeStyle:'solid',roughness:1,opacity:100,groupIds:[],frameId:null,roundness:null,seed:1,isDeleted:false,boundElements:null,updated:1,link:null,locked:false,version:1,versionNonce:1};window.__sketchEditor().updateScene({elements:[{...base,id:'edit-rect',type:'rectangle'},{...base,id:'edit-delete',type:'ellipse',x:280}],captureUpdate:'NEVER'});});
  await frame.getByLabel('这张图准备用来做什么？').fill('通用结构讨论');await frame.getByRole('status').filter({hasText:'已保存'}).waitFor();const initial=await load();
- const propose=async()=>{const before=(await stats()).calls.length,previousId=(await call('proposal/get',initial.owner,null)).proposal?.id,replyCount=await page.getByText('SKETCH_EDIT_DONE：修改提议已保存，等待用户确认。',{exact:true}).count();await input.fill('SKETCH_AGENT_TEST PROPOSE：提出修改，等待我确认。');await input.press('Enter');await page.getByText('SKETCH_EDIT_DONE：修改提议已保存，等待用户确认。',{exact:true}).nth(replyCount).waitFor();const p=await call('proposal/get',initial.owner,null);assert(p.proposal);assert.notEqual(p.proposal.id,previousId);await frame.getByText('待预览',{exact:true}).waitFor();await frame.getByRole('button',{name:'修改提议 ⌄',exact:true}).waitFor();assert((await stats()).calls.slice(before).some(c=>c.tools.includes('sketch_propose_edit')));return p.proposal;};
+ const propose=async(intent='PROPOSE')=>{const before=(await stats()).calls.length,previousId=(await call('proposal/get',initial.owner,null)).proposal?.id,replyCount=await page.getByText('SKETCH_EDIT_DONE：修改提议已保存，等待用户确认。',{exact:false}).count();await input.fill(`SKETCH_AGENT_TEST ${intent}：提出修改，等待我确认。`);await input.press('Enter');await page.getByText('SKETCH_EDIT_DONE：修改提议已保存，等待用户确认。',{exact:false}).nth(replyCount).waitFor();const p=await call('proposal/get',initial.owner,null);assert(p.proposal);assert.notEqual(p.proposal.id,previousId);await frame.getByText('待预览',{exact:true}).waitFor();await frame.getByRole('button',{name:'修改提议 ⌃',exact:true}).waitFor();assert((await stats()).calls.slice(before).some(c=>c.tools.includes('sketch_propose_edit')));return p.proposal;};
  const first=await propose();assert.equal((await load()).drawing.revision,initial.drawing.revision,'A native proposal must not edit before confirmation');
- await frame.getByRole('button',{name:'修改提议 ⌄',exact:true}).click();assert.equal(await frame.getByRole('button',{name:'确认应用修改',exact:true}).count(),0);
+ assert.equal(await frame.getByRole('button',{name:'确认应用修改',exact:true}).count(),0);
  await frame.getByRole('button',{name:'预览修改',exact:true}).click();await frame.getByRole('img',{name:'修改后草图，实线标出新增和变化元素'}).waitFor();assert.equal((await load()).drawing.revision,first.baseRevision);
  await frame.getByLabel('这张图准备用来做什么？').fill('用户已修改用途');await frame.getByRole('status').filter({hasText:'已保存'}).waitFor();const changed=await load();
  await frame.getByText('需重新提议',{exact:true}).waitFor();assert(await frame.getByRole('button',{name:'确认应用修改',exact:true}).isDisabled());assert.equal((await load()).drawing.revision,changed.drawing.revision);
- const second=await propose();await frame.getByRole('button',{name:'修改提议 ⌄',exact:true}).click();await frame.getByRole('button',{name:'预览修改',exact:true}).click();await frame.getByRole('img',{name:'修改后草图，实线标出新增和变化元素'}).waitFor();
+ const second=await propose();await frame.getByText('已取代上一份待确认提议',{exact:true}).waitFor();assert.equal(second.supersedesProposalId,first.id);await frame.getByRole('button',{name:'预览修改',exact:true}).click();await frame.getByRole('img',{name:'修改后草图，实线标出新增和变化元素'}).waitFor();
  const beforeCalls=(await stats()).calls.length;
  await frame.getByRole('button',{name:'确认应用修改',exact:true}).click();await expect.poll(async()=>(await call('proposal/get',initial.owner,null)).proposal?.status).toBe('applied');
  await frame.getByRole('status').filter({hasText:'已保存'}).waitFor();const applied=await load();assert.equal(applied.drawing.scene.elements.length,6);assert(!applied.drawing.scene.elements.some(e=>e.id==='edit-delete'));assert.equal(applied.drawing.scene.elements.find(e=>e.id==='edit-rect').x,150);assert.equal(applied.drawing.scene.elements.find(e=>e.id==='edit-rect').width,200);assert(applied.drawing.scene.elements.some(e=>e.text==='Agent 中文文字'));assert.equal((await call('proposal/get',initial.owner,null)).proposal.status,'applied');assert.equal((await stats()).calls.length,beforeCalls,'Preview/apply must not call a model');
@@ -32,7 +32,7 @@ try{
  // Native undo: one captured edit restores the complete before scene.
  await frame.getByRole('button',{name:'修改提议 ⌃',exact:true}).click();await frame.locator('.excalidraw canvas.interactive').click({position:{x:650,y:400}});await page.keyboard.press('Control+z');
  await frame.waitForFunction(()=>window.__sketchEditor().getSceneElements().length===2&&window.__sketchEditor().getSceneElements().find(e=>e.id==='edit-rect').x===100);await expect.poll(async()=>(await load()).drawing.scene.elements.find(e=>e.id==='edit-rect').x).toBe(100);await frame.getByRole('status').filter({hasText:'已保存'}).waitFor();const undone=await load();assert.equal(undone.drawing.scene.elements.find(e=>e.id==='edit-rect').x,100);assert(undone.drawing.scene.elements.some(e=>e.id==='edit-delete'));
- const third=await propose();await frame.getByRole('button',{name:'修改提议 ⌄',exact:true}).click();await frame.getByRole('button',{name:'预览修改',exact:true}).click();await frame.getByRole('img',{name:'修改后草图，实线标出新增和变化元素'}).waitFor();
+ const third=await propose();await frame.getByRole('button',{name:'预览修改',exact:true}).click();await frame.getByRole('img',{name:'修改后草图，实线标出新增和变化元素'}).waitFor();
  let attempts=0,committedRevision;const lost=async route=>{if(++attempts===1){const response=await route.fetch();const body=await response.json();assert(body.ok);committedRevision=body.value.revision;const request=route.request().postDataJSON();await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,requestId:request.requestId,error:{code:'TEST_LOST_ACK',message:'测试：应用成功后响应丢失'}})});}else await route.continue();};
  await page.route('**/proposal/apply',lost);await frame.getByRole('button',{name:'确认应用修改',exact:true}).click();await frame.getByRole('button',{name:'重试确认修改',exact:true}).waitFor();
  await frame.getByRole('button',{name:'返回聊天 ×'}).click();await frame.getByRole('alert').filter({hasText:'修改结果尚未确认，请重试'}).waitFor();
@@ -42,7 +42,31 @@ try{
  await frame.getByRole('button',{name:'返回聊天 ×'}).click();await page.locator('iframe[title="手绘参考板"]').waitFor({state:'detached'});await input.fill('原输入仍可继续');await button.click();frame=await editorFrame(page);await ready();assert.equal((await call('proposal/get',initial.owner,null)).proposal.status,'applied');assert.equal((await load()).drawing.scene.elements.length,6);
  await hostContext(page,'create',process.cwd());await button.click();frame=await editorFrame(page);await ready();const other=await load();assert.equal((await call('proposal/get',other.owner,null)).proposal,null);
  await hostContext(page,'open',initial.owner.sessionId);frame=await editorFrame(page);await ready();assert.equal((await call('proposal/get',initial.owner,null)).proposal.id,third.id);
- const fourth=await propose();await frame.getByRole('button',{name:'修改提议 ⌄',exact:true}).click();await frame.getByRole('button',{name:'忽略提议',exact:true}).click();await frame.getByText('已忽略',{exact:true}).waitFor();assert.equal((await call('proposal/get',initial.owner,null)).proposal.id,fourth.id);
+ const beforeStyle=await load(),style=await propose('PROPOSE_STYLE');
+ await frame.getByRole('button',{name:'预览修改',exact:true}).click();
+ const preview=frame.getByRole('img',{name:'修改后草图，实线标出新增和变化元素'});
+ await preview.waitFor();
+ const yellowPreview=await preview.evaluate(async img=>{
+  await img.decode();
+  const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+  const context=canvas.getContext('2d');context.drawImage(img,0,0);
+  const pixels=context.getImageData(0,0,canvas.width,canvas.height).data;
+  for(let i=0;i<pixels.length;i+=4)if(pixels[i]===255&&pixels[i+1]===242&&pixels[i+2]===179)return true;
+  return false;
+ });
+ assert(yellowPreview,'Pending preview must show the requested fill');
+ assert.equal((await load()).drawing.revision,beforeStyle.drawing.revision,'Style preview must leave the saved draft alone');
+ await frame.getByRole('button',{name:'确认应用修改',exact:true}).click();
+ await expect.poll(async()=>(await call('proposal/get',initial.owner,null)).proposal?.status).toBe('applied');
+ const styled=await load();
+ const ellipse=styled.drawing.scene.elements.find(e=>e.type==='ellipse'),label=styled.drawing.scene.elements.find(e=>e.type==='text');
+ assert.equal(styled.drawing.mutationId,style.id);assert.equal(ellipse.backgroundColor,'#fff2b3');assert.equal(ellipse.strokeColor,'#253555');assert.equal(ellipse.strokeWidth,2);assert.equal(label.fontSize,28);
+ assert.deepEqual(styled.drawing.scene.elements.map(e=>e.id),beforeStyle.drawing.scene.elements.map(e=>e.id));
+ await frame.getByRole('button',{name:'修改提议 ⌃',exact:true}).click();
+ await frame.locator('.excalidraw canvas.interactive').click({position:{x:650,y:400}});await page.keyboard.press('Control+z');
+ await expect.poll(async()=>(await load()).drawing.scene.elements.find(e=>e.id===ellipse.id).backgroundColor).toBe('transparent');
+ assert.equal((await load()).drawing.scene.elements.find(e=>e.id===label.id).fontSize,20);
+ const fourth=await propose();await frame.getByRole('button',{name:'忽略提议',exact:true}).click();await frame.getByText('已忽略',{exact:true}).waitFor();assert.equal((await call('proposal/get',initial.owner,null)).proposal.id,fourth.id);
  assert.equal(analysis,0);assert.deepEqual(errors,[]);await mkdir('test-results',{recursive:true});await writeFile('test-results/edits-session.json',JSON.stringify({owner:initial.owner,proposal:(await call('proposal/get',initial.owner,null)).proposal,drawing:(await load()).drawing}));await page.screenshot({path:'test-results/edits.png'});
  console.log('PASS: real native propose tool with scripted model, no edits before preview/confirmation, stale rejection, native shape/text/arrow create/move/resize/delete, one-step undo and autosave, lost-ACK retry/close protection, close/reopen, exact-session isolation, ignore and zero independent analysis calls.');
 }catch(e){if(page){await mkdir('test-results',{recursive:true});await page.screenshot({path:'test-results/edits-failure.png'}).catch(()=>{});const frames=page.frames();for(const f of frames)if(f.url().includes('sketch-reference-assets')){console.log('Editor diagnostic:',await f.locator('body').innerText().catch(()=>''));console.log('Synthetic scene diagnostic:',await f.evaluate(()=>window.__sketchEditor().getSceneElements().map(e=>({id:e.id,type:e.type,x:e.x,y:e.y}))).catch(()=>null));}}throw e;}finally{await browser.close();}

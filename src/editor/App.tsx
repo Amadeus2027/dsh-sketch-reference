@@ -153,6 +153,7 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
   setPreparing(true);
   try{await settle();if(!mounted.current)throw new Error('画板已关闭');
    if(queue.revision!==proposal.baseRevision||canonical(queue.current().scene)!==canonical(proposal.before)||goalRef.current!==proposal.goal)throw new Error('草图已变化，请让 Agent 重新读取并提议');
+   await document.fonts.ready;
    const elements=buildEditElements(api.current.getSceneElementsIncludingDeleted(),proposal),scene=normalize(elements,api.current.getAppState() as unknown as Record<string,unknown>,queue.current().scene);
    validateEditScene(proposal,scene);return {elements,scene,images:await editComparison(proposal,scene)};
   }finally{if(mounted.current)setPreparing(false);}
@@ -165,7 +166,14 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
    let saved:Drawing;
    edits.invalidate();
    try{saved=drawingSchema.parse(await rpc('proposal/apply',owner,{proposalId:proposal.id,scene:preview.scene},lifecycle.current.signal,true));}
-   catch(e){if(mounted.current)setEditUncertain(true);throw e;}
+   catch(e){
+    if(mounted.current){
+     const code=(e as {code?:string})?.code;
+     if(code==='PROPOSAL_CHANGED'||code==='REVISION_CONFLICT')void edits.refresh();
+     else setEditUncertain(true);
+    }
+    throw e;
+   }
    if(!mounted.current)return;
    edits.invalidate();
    queue.acceptExternal(saved,proposal.baseRevision);

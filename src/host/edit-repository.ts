@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import type {KvTable} from '@deepseek-ai/dsh-storage-domain';
 import {RecordBytes} from './record-bytes.ts';
 import {digest,ownerKey,sameOwner,SketchError,type Owner,type Drawing} from '../core/contracts.ts';
-import {EDIT_LIMITS,proposeEditSchema,proposalReadSchema,validateOperations,validateEditScene,type EditProposal} from '../core/edits.ts';
+import {EDIT_LIMITS,proposeEditSchema,proposalReadSchema,pendingMoves,validateOperations,validateEditScene,type EditProposal} from '../core/edits.ts';
 import type {Repository} from './repository.ts';
 
 /** One bounded proposal per owner. Proposal writes never modify drawings. */
@@ -33,8 +33,13 @@ export class EditRepository {
   const drawing=this.drawings.get(owner);
   if(!drawing||drawing.revision!==args.revision)throw new SketchError('REVISION_CONFLICT','草图已变化，请重新读取后提议',409);
   if((previous?.id??null)!==args.expectedProposalId)throw new SketchError('PROPOSAL_CHANGED','修改提议已变化，请重新读取',409);
+  const proposedPositions=pendingMoves(previous);
+  const overlapsMove=args.operations.some(op=>op.op==='move'&&proposedPositions.has(op.elementId));
+  if(overlapsMove&&!args.moveBase)throw new SketchError('MOVE_BASE_REQUIRED','上一份待确认提议也移动了同一元素。请先问用户从当前画板还是上一份提议的位置计算，再提供 moveBase。',409);
+  if(args.moveBase==='pending'&&(!overlapsMove||previous?.baseRevision!==drawing.revision))
+   throw new SketchError('MOVE_BASE_UNAVAILABLE','上一份移动提议不适合作为基点，请向用户确认是否改用当前画板。',409);
   validateOperations(drawing.scene,args.operations);
-  const value:EditProposal={id:randomUUID(),owner,baseRevision:drawing.revision,before:structuredClone(drawing.scene),goal:drawing.goal,summary:args.summary,operations:args.operations,createdAt:new Date().toISOString(),status:'pending',toolCallKey:callKey,toolInputDigest:inputDigest};
+  const value:EditProposal={id:randomUUID(),owner,baseRevision:drawing.revision,before:structuredClone(drawing.scene),goal:drawing.goal,summary:args.summary,operations:args.operations,createdAt:new Date().toISOString(),...(previous?.status==='pending'?{supersedesProposalId:previous.id}:{}),status:'pending',toolCallKey:callKey,toolInputDigest:inputDigest};
   const key=ownerKey(owner);this.capacity(value);
   await check();if(this.drawings.get(owner)?.revision!==value.baseRevision)throw new SketchError('REVISION_CONFLICT','草图已变化',409);
   await this.table.put(key,value);return value;

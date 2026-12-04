@@ -28,7 +28,7 @@ export async function editComparison(proposal:EditProposal,after:Drawing['scene'
    const outline=document.createElementNS(ns,'rect');
    for(const [key,value] of Object.entries({x:x-5,y:y-5,width:Math.max(1,x2-x)+10,height:Math.max(1,y2-y)+10,rx:4,fill:'none',stroke:color,'stroke-width':2,'vector-effect':'non-scaling-stroke',...(side===0?{'stroke-dasharray':'5 3'}:{})}))outline.setAttribute(key,String(value));
    marks.append(outline);
-   const label=document.createElementNS(ns,'text');for(const [key,value] of Object.entries({x:x-3,y:y-10,fill:color,'font-size':14,'font-family':'system-ui,sans-serif'}))label.setAttribute(key,String(value));label.textContent=`${index+1} ${op.op==='create'?'新增':op.op==='delete'?'删除':op.op==='move'?(side===0?'移动前':'移动后'):(side===0?'原尺寸':'新尺寸')}`;marks.append(label);
+   const label=document.createElementNS(ns,'text');for(const [key,value] of Object.entries({x:x-3,y:y-10,fill:color,'font-size':14,'font-family':'system-ui,sans-serif'}))label.setAttribute(key,String(value));label.textContent=`${index+1} ${op.op==='create'?'新增':op.op==='delete'?'删除':op.op==='move'?(side===0?'移动前':'移动后'):op.op==='style'?(side===0?'原样式':'新样式'):(side===0?'原尺寸':'新尺寸')}`;marks.append(label);
   });
   images.push(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
  }
