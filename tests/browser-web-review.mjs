@@ -9,7 +9,9 @@ const workspace=process.env.DSH_TEST_WORKSPACE??process.cwd();
 await mkdir(join(workspace,'test-results'),{recursive:true});
 const dir=await mkdtemp(join(workspace,'test-results/web-review-')),file=join(dir,'index.html');
 const path=relative(workspace,file).replaceAll('\\','/');
-const html=title=>'<!doctype html><html lang="zh-CN"><head><link rel="stylesheet" href="site.css"></head><body class="layout"><button id="search">'+title+'</button><script>document.body.dataset.scriptRan="yes"</script></body></html>';
+const html=title=>`<!doctype html><html lang="zh-CN"><head><link rel="stylesheet" href="site.css"></head>
+ <body class="layout"><div style="height:820px"></div><button id="search">${title}</button>
+ <div style="height:1000px"></div><script>document.body.dataset.scriptRan="yes"</script></body></html>`;
 await writeFile(file,html('搜索'));await writeFile(join(dir,'site.css'),'#search{margin:40px;background:rgb(64,100,160);color:white;padding:16px;}');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'/usr/bin/chromium'});
 try{
@@ -23,6 +25,14 @@ try{
  await expect(button).toHaveText('搜索');await expect(button).toHaveCSS('background-color','rgb(64, 100, 160)');
  assert.equal(await preview.locator('body').getAttribute('data-script-ran'),null);
  assert.equal(await preview.locator('body').getAttribute('class'),'layout');
+ const getScroll=()=>preview.locator('body').evaluate(body=>body.ownerDocument.defaultView.scrollY);
+ await expect(review.getByRole('button',{name:'圈选区域'})).toBeEnabled();
+ await preview.locator('body').evaluate(body=>new Promise(resolve=>{
+  const win=body.ownerDocument.defaultView;
+  win.addEventListener('scroll',()=>resolve(),{once:true});
+  win.scrollTo(0,700);
+ }));
+ await expect.poll(getScroll).toBe(700);
  const select=async()=>{
   await review.getByRole('button',{name:'圈选区域'}).click();
   const b=await button.boundingBox();await page.mouse.move(b.x+2,b.y+2);await page.mouse.down();await page.mouse.move(b.x+b.width-2,b.y+b.height-2,{steps:8});await page.mouse.up();
@@ -44,7 +54,9 @@ try{
  // CSS-only writes and HTML writes both reach the open review through DSH resources.
  await writeFile(join(dir,'site.css'),'#search{margin:40px;background:rgb(80,120,90);color:white;padding:16px;}');
  await expect(button).toHaveCSS('background-color','rgb(80, 120, 90)',{timeout:15000});await expect(submit).toBeDisabled();
+ await expect.poll(getScroll).toBe(700);
  await writeFile(file,html('查找商品'));await expect(button).toHaveText('查找商品',{timeout:15000});
+ await expect.poll(getScroll).toBe(700);
  assert.equal(await review.getByLabel('修改意见').inputValue(),'将搜索按钮移到右侧');
  await select();
  await mkdir(out,{recursive:true});await review.screenshot({path:join(out,'web-review-wide.png')});
@@ -67,6 +79,7 @@ try{
  // Load the same file for this session before checking its independent feedback draft.
  await pathname.fill(path);await review.getByRole('button',{name:'打开网页'}).click();
  await expect(button).toHaveText('查找商品');await expect(review.getByLabel('修改意见')).toHaveValue('');
+ await expect.poll(getScroll).toBe(0);
  await expect(submit).toBeDisabled();
  await hostContext(page,'open',first);await expect(input).toContainText('将搜索按钮移到右侧');
  console.log('PASS: workspace HTML/CSS, static isolation, circle selection, stale rejection, preserved note, native unsent draft and session reopen. No model call.');

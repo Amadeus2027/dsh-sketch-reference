@@ -1,5 +1,5 @@
 import {memo, useEffect, useMemo, useState, type MutableRefObject} from 'react';
-import {ReactFlow, Background, Controls, Handle, Position, MarkerType, useUpdateNodeInternals, type Node, type NodeProps, type NodeChange, type Connection, type Viewport, type ReactFlowInstance, type Edge} from '@xyflow/react';
+import {ReactFlow, Background, Controls, Handle, Position, MarkerType, useUpdateNodeInternals, type Node, type NodeProps, type NodeChange, type EdgeChange, type Connection, type Viewport, type ReactFlowInstance, type Edge} from '@xyflow/react';
 import {getCommonBounds} from '@excalidraw/excalidraw';
 import type {NonDeletedExcalidrawElement} from '@excalidraw/excalidraw/element/types';
 import type {Drawing} from '../core/contracts.ts';
@@ -62,21 +62,26 @@ interface GraphCanvasProps {
  onInit: (flow: ReactFlowInstance<SketchFlowNode>) => void;
  layout: (content: GraphContent) => void;
  checkpoint: () => void;
- selectNode: (id: string) => void;
+ select: (kind: 'node' | 'edge', id: string, selected: boolean) => void;
  openNode: (id: string) => void;
- selectEdge: (id: string) => void;
  clearSelection: () => void;
  connect: (connection: Connection) => void;
  reconnect: (edge: Edge, connection: Connection) => void;
 }
 
 export function GraphCanvas({theme, content, contentRef, thumbnails, revisions, selected, selectedNode, locate,
- layoutLocked, locked, onInit, layout, checkpoint, selectNode, openNode, selectEdge, clearSelection, connect, reconnect}: GraphCanvasProps) {
+ layoutLocked, locked, onInit, layout, checkpoint, select, openNode, clearSelection, connect, reconnect}: GraphCanvasProps) {
  // Viewport changes do not change thumbnail data or connection handles.
  const outgoing=useMemo(()=>{const map=new Map<string,GraphEdge[]>();for(const edge of content.edges){const edges=map.get(edge.sourceNodeId)??[];edges.push(edge);map.set(edge.sourceNodeId,edges);}return map;},[content.edges]);
- const flowNodes=useMemo<SketchFlowNode[]>(()=>content.nodes.map(n=>({id:n.id,type:'sketch',width:300,height:253,position:n.position,data:{node:n,cache:thumbnails,revision:revisions.get(n.id),edges:outgoing.get(n.id)??emptyEdges,locate:locate?.sourceNodeId===n.id?locate.anchor:null},selected:selectedNode===n.id})),[content.nodes,outgoing,thumbnails,revisions,locate,selectedNode]);
+ const flowNodes=useMemo<SketchFlowNode[]>(()=>content.nodes.map(n=>({id:n.id,type:'sketch',ariaLabel:n.name,width:300,height:253,position:n.position,data:{node:n,cache:thumbnails,revision:revisions.get(n.id),edges:outgoing.get(n.id)??emptyEdges,locate:locate?.sourceNodeId===n.id?locate.anchor:null},selected:selectedNode===n.id})),[content.nodes,outgoing,thumbnails,revisions,locate,selectedNode]);
  const flowEdges=useMemo<Edge[]>(()=>content.edges.map(e=>({id:e.id,zIndex:1001,source:e.sourceNodeId,target:e.targetNodeId,sourceHandle:e.anchor.kind==='node'?'node':e.id,label:e.label||(e.type==='detail'?'细节展开':'页面跳转'),selected:selected===e.id,markerEnd:{type:MarkerType.ArrowClosed,color:e.type==='detail'?'var(--sketch-detail)':'var(--sketch-blue)'},style:{stroke:e.type==='detail'?'var(--sketch-detail)':'var(--sketch-blue)',strokeWidth:2,...(e.type==='detail'?{strokeDasharray:'7 5'}:{})}})),[content.edges,selected]);
- const moveNodes=(changes:NodeChange<SketchFlowNode>[])=>{
+ const selectionChanges=(kind:'node'|'edge',changes:readonly (NodeChange<SketchFlowNode>|EdgeChange)[])=>{
+  for(const change of changes){
+   if(change.type==='select')select(kind,change.id,change.selected);
+  }
+ };
+ const changeNodes=(changes:NodeChange<SketchFlowNode>[])=>{
+  selectionChanges('node',changes);
   if(layoutLocked)return;
   const positions=new Map<string,{x:number;y:number}>();
   for(const change of changes){
@@ -94,12 +99,12 @@ export function GraphCanvas({theme, content, contentRef, thumbnails, revisions, 
   if(moved)layout({...current,nodes});
  };
  return <>
-   <ReactFlow ariaLabelConfig={controlLabels} onInit={onInit} colorMode={theme} nodes={flowNodes} edges={flowEdges} nodeTypes={nodeTypes} defaultViewport={content.viewport} onlyRenderVisibleElements nodesDraggable={!layoutLocked} nodesConnectable={!locked} elementsSelectable={!locked} deleteKeyCode={null}
-    onNodesChange={moveNodes}
+   <ReactFlow ariaLabelConfig={controlLabels} onInit={onInit} colorMode={theme} nodes={flowNodes} edges={flowEdges} nodeTypes={nodeTypes} defaultViewport={content.viewport} onlyRenderVisibleElements nodesDraggable={!layoutLocked} nodesConnectable={!locked} elementsSelectable={!locked} selectNodesOnDrag={false} deleteKeyCode={null}
+    onNodesChange={changeNodes} onEdgesChange={changes=>selectionChanges('edge',changes)}
     onNodeDragStop={checkpoint}
     onMove={(_event,viewport:Viewport)=>{const old=contentRef.current.viewport;if(!layoutLocked&&(viewport.x!==old.x||viewport.y!==old.y||viewport.zoom!==old.zoom))layout({...contentRef.current,viewport});}}
     onMoveEnd={checkpoint}
-    onNodeClick={(_e,n)=>selectNode(n.id)} onNodeDoubleClick={(_e,n)=>openNode(n.id)} onEdgeClick={(_e,e)=>selectEdge(e.id)} onPaneClick={clearSelection} onConnect={connect} edgesReconnectable={!locked} onReconnect={reconnect}>
+    onNodeDoubleClick={(_e,n)=>openNode(n.id)} onPaneClick={clearSelection} onConnect={connect} edgesReconnectable={!locked} onReconnect={reconnect}>
     <Background/><Controls showInteractive={false}/>
    </ReactFlow><div className="graphLegend"><span>页面跳转</span><span>细节展开</span></div>
  </>;

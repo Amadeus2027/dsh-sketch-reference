@@ -65,6 +65,11 @@ try{
 
  await overview();assert.equal(await graphChunks(),1);
  await page.locator('.sketchGraphPreview img').waitFor();assert.equal(graphRows.size,0,'Opening overview must not migrate or overwrite the old drawing');
+ const rootSettings=page.getByRole('heading',{name:'草图设置',exact:true});
+ const overviewRoot=page.locator('.react-flow__node[data-id="root"]');
+ await overviewRoot.press('Enter');await rootSettings.waitFor();
+ await overviewRoot.press('Escape');await rootSettings.waitFor({state:'hidden'});
+ assert.equal(graphRequests,0,'Keyboard selection must not persist a graph change');
  for(let i=0;i<4;i++){await page.getByRole('button',{name:'＋ 新建草图'}).click();await saved();const name=page.getByLabel('草图名称',{exact:true});await name.fill(`页面 ${i+1}`);await name.press('Tab');await saved();}
  const initial=service.graphs.get(owner);assert.equal(initial.content.nodes.length,5);const child=initial.content.nodes[1].id;
  // Continue interacting while the first layout request is deliberately slow.
@@ -92,7 +97,11 @@ try{
  await editNode('root');await page.waitForFunction(()=>{try{return !!window.__sketchEditor();}catch{return false;}});await page.evaluate(()=>window.__sketchEditor().updateScene({appState:{selectedElementIds:{'login-button':true}}}));
  await page.getByRole('button',{name:'关联工具',exact:true}).click();await page.getByLabel('目标',{exact:true}).selectOption(child);await page.getByRole('button',{name:'创建关联',exact:true}).click();await page.locator('.react-flow').waitFor();await saved();
  let graph=service.graphs.get(owner);assert.equal(graph.content.edges.length,1);assert.equal(graph.content.edges[0].anchor.kind,'elements');assert(graph.content.edges[0].anchor.elementIds.includes('login-button'));
- await page.locator(`.react-flow__edge[data-id="${graph.content.edges[0].id}"]`).click();await page.getByRole('button',{name:'重新绑定',exact:true}).click();await overview();await editNode(child);await page.getByRole('button',{name:'关联工具',exact:true}).click();await page.getByRole('button',{name:'创建关联',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'重新绑定',exact:true}).count(),0);await page.getByLabel('目标',{exact:true}).selectOption('root');await page.getByLabel('关联类型',{exact:true}).selectOption('detail');assert.equal(await page.getByLabel('目标',{exact:true}).inputValue(),'new');assert.equal(await page.getByLabel('目标',{exact:true}).locator('option[value="root"]').count(),0);await overview();
+ const relation=page.locator(`.react-flow__edge[data-id="${graph.content.edges[0].id}"]`);
+ const relationSettings=page.getByRole('heading',{name:'关联设置',exact:true});
+ await relation.press('Space');await relationSettings.waitFor();
+ await relation.press('Escape');await relationSettings.waitFor({state:'hidden'});
+ await relation.click();await page.getByRole('button',{name:'重新绑定',exact:true}).click();await overview();await editNode(child);await page.getByRole('button',{name:'关联工具',exact:true}).click();await page.getByRole('button',{name:'创建关联',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'重新绑定',exact:true}).count(),0);await page.getByLabel('目标',{exact:true}).selectOption('root');await page.getByLabel('关联类型',{exact:true}).selectOption('detail');assert.equal(await page.getByLabel('目标',{exact:true}).inputValue(),'new');assert.equal(await page.getByLabel('目标',{exact:true}).locator('option[value="root"]').count(),0);await overview();
  await editNode('root');await page.getByRole('button',{name:'关联工具',exact:true}).click();await page.getByLabel('关联类型',{exact:true}).selectOption('detail');await page.getByLabel('新关联草图名称',{exact:true}).fill('Banner 细节');await page.evaluate(()=>window.__sketchEditor().updateScene({appState:{selectedElementIds:{}}}));await page.getByRole('button',{name:'创建关联',exact:true}).click();
  const pickerRegion=page.getByRole('region',{name:'拖动框选关联区域'}),picker=await pickerRegion.boundingBox();await page.mouse.move(picker.x+80,picker.y+90);await page.mouse.down();await page.mouse.move(picker.x+85,picker.y+95);await page.mouse.up();assert(await pickerRegion.isVisible(),'A short drag must stay in selection mode');await page.mouse.move(picker.x+80,picker.y+90);await page.mouse.down();await page.mouse.move(picker.x+280,picker.y+210,{steps:8});await page.mouse.up();await page.locator('.react-flow').waitFor();await saved();
  graph=service.graphs.get(owner);assert.equal(graph.content.nodes.length,6);assert.equal(graph.content.edges[1].type,'detail');assert.equal(graph.content.edges[1].anchor.kind,'region');
