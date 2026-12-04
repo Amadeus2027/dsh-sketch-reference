@@ -46,6 +46,8 @@ Windows DSH alpha.2 的真实 DeepSeek 对话读取 4 张草图及关联，生�
 
 先安装表中的 DSH Web 并准备 pnpm。到 [GitHub Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) 下载对应版本的 TGZ。发行前可从 [对应提交的成功 CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) 下载候选包。升级前保存草图、导出备份并退出 DSH。[验收范围](docs/release-checklist-v0.7.1.md)
 
+DSH Web `0.2.3-alpha.3` 暂不在发行兼容范围。
+
 ```sh
 dsh plugin --profile web add "/绝对路径/dsh-sketch-reference-0.7.1.tgz"
 dsh web
@@ -105,7 +107,7 @@ dsh web
 - 草稿与图片存储在本地 DSH；被模型读取时发送至已配置服务。历史附件尚无自动回收，升级／卸载前请导出备份。模型可能误读或返回无效参数，无法可靠定位时退回文字建议。
 - 本插件提供可编辑参考和协作工具；网页与 PPT 由 DSH Agent 及其工作区工具实现。选区重点不约束其他宿主工具，也不清除聊天历史。
 
-[本版验证](docs/validation-v0.7.0.md) · [性能与已知限制](docs/review-graph-performance-20261017.md) · [宿主兼容报告](docs/dsh-compatibility.md)。正式包的 Linux 回归与历史 Windows／真实模型案例有各自记录，不等于全平台完整验收。
+[v0.7.1 验收](docs/release-checklist-v0.7.1.md) · [v0.7.0 验证](docs/validation-v0.7.0.md) · [性能与已知限制](docs/review-graph-performance-20261017.md) · [宿主兼容报告](docs/dsh-compatibility.md)。正式包的 Linux 回归与历史 Windows／真实模型案例有各自记录，不等于全平台完整验收。
 
 </details>
 

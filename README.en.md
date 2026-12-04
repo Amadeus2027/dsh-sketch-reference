@@ -46,6 +46,8 @@ More cases: [Web/UI and a five-page PPTX](docs/release-readiness-v0.6.0.md#b-真
 
 Install a matching DSH Web version and make pnpm available. Download the matching TGZ from [GitHub Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest). Before publication, use the candidate from [a successful CI run for the matching commit](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml). Before upgrading, save and back up your sketches, then exit DSH. [Validation scope](docs/release-checklist-v0.7.1.md)
 
+DSH Web `0.2.3-alpha.3` is outside the release compatibility range.
+
 ```sh
 dsh plugin --profile web add "/absolute/path/dsh-sketch-reference-0.7.1.tgz"
 dsh web
@@ -105,7 +107,7 @@ No TGZ packing is required. DSH links this directory: keep it, including `lib` a
 - Drafts and images live in local DSH storage; data read by a model goes to the configured provider. Historical attachments are not automatically reclaimed. Export backups before upgrades or removal. Models may misread sketches or return invalid parameters; uncertain anchors fall back to text.
 - The plugin provides editable references and collaboration tools. Webpages and slides are built by DSH Agent and its workspace tools. Focus does not constrain other host tools or erase chat history.
 
-[Version validation](docs/validation-v0.7.0.md) · [Performance and limitations](docs/review-graph-performance-20261017.md) · [Host compatibility](docs/dsh-compatibility.md). Formal-package Linux regressions and historical Windows / real-model cases retain their own evidence; they do not establish complete cross-platform acceptance.
+[v0.7.1 validation](docs/release-checklist-v0.7.1.md) · [v0.7.0 validation](docs/validation-v0.7.0.md) · [Performance and limitations](docs/review-graph-performance-20261017.md) · [Host compatibility](docs/dsh-compatibility.md). Formal-package Linux regressions and historical Windows / real-model cases retain their own evidence; they do not establish complete cross-platform acceptance.
 
 </details>
 

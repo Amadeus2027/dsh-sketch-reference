@@ -4,6 +4,7 @@
 
 ## 当前版本
 
+- [v0.7.1 发行说明](release-v0.7.1.md) · [发行验收](release-checklist-v0.7.1.md)
 - [当前 DSH 适配、性能维护与模块职责](maintenance-current-dsh-20261126.md)
 
 - [使用指南](usage.md) · [安装与升级](installation.md)

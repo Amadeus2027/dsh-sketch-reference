@@ -136,11 +136,11 @@ try{
   api.updateScene({appState:{selectedElementIds:{[id]:true}},captureUpdate:'NEVER'});
  },targetId);
  await (await child()).waitForFunction(id=>window.__sketchEditor().getAppState().selectedElementIds[id],targetId);
- await frame.locator('canvas.interactive').focus();await page.keyboard.press('Delete');await frame.getByText('对应图形已删除',{exact:true}).waitFor();assert.equal(await marker().getAttribute('data-kind'),'missing');assert.equal(analysisCalls,1);
- await page.keyboard.press('Control+z');await (await child()).waitForFunction(id=>window.__sketchEditor().getSceneElements().some(e=>e.id===id),targetId);await saved();
+ await frame.locator('.excalidraw').press('Delete');await frame.getByText('对应图形已删除',{exact:true}).waitFor();assert.equal(await marker().getAttribute('data-kind'),'missing');assert.equal(analysisCalls,1);
+ await frame.locator('.excalidraw').press('ControlOrMeta+z');await (await child()).waitForFunction(id=>window.__sketchEditor().getSceneElements().some(e=>e.id===id),targetId);await saved();
  await page.screenshot({path:'test-results/anchored-comments.png'});
  // Reloading also recomputes stale state, rather than re-enabling old instructions.
- await frame.getByRole('button',{name:'返回聊天 ×'}).click();await page.locator('iframe[title="手绘参考板"]').waitFor({state:'detached'});await page.getByRole('button',{name:'打开手绘参考板'}).click();frame=page.frameLocator('iframe[title="手绘参考板"]');await frame.getByRole('button',{name:'展开建议与批注',exact:true}).click();await frame.getByText('批注已失效，请刷新',{exact:true}).waitFor();
+ await frame.getByRole('button',{name:'返回聊天 ×'}).click();await page.locator('iframe[title="手绘参考板"]').waitFor({state:'detached'});await page.getByRole('button',{name:'打开手绘参考板'}).click();frame=page.frameLocator('iframe[title="手绘参考板"]');await frame.getByRole('button',{name:'展开建议与批注',exact:true}).click();await card().getByText('批注已失效，请刷新',{exact:true}).waitFor();
  const identity=(await load()).owner;
  assert.equal((await call('advice/get',{...identity,createdAt:'wrong-lifecycle'},null)).error.code,'SESSION_CHANGED');
  const oldBatch=(await load()).latestAdvice.id;
