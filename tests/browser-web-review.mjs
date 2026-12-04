@@ -27,11 +27,7 @@ try{
  assert.equal(await preview.locator('body').getAttribute('class'),'layout');
  const getScroll=()=>preview.locator('body').evaluate(body=>body.ownerDocument.defaultView.scrollY);
  await expect(review.getByRole('button',{name:'圈选区域'})).toBeEnabled();
- await preview.locator('body').evaluate(body=>new Promise(resolve=>{
-  const win=body.ownerDocument.defaultView;
-  win.addEventListener('scroll',()=>resolve(),{once:true});
-  win.scrollTo(0,700);
- }));
+ await preview.locator('body').evaluate(body=>body.ownerDocument.defaultView.scrollTo(0,700));
  await expect.poll(getScroll).toBe(700);
  const select=async()=>{
   await review.getByRole('button',{name:'圈选区域'}).click();
@@ -51,6 +47,7 @@ try{
  await (await editorFrame(page)).getByRole('button',{name:'网页批注',exact:true}).click();
  await expect(pathname).toHaveValue(path);await expect(button).toHaveText('搜索');
  await expect(review.getByLabel('修改意见')).toHaveValue('将搜索按钮移到右侧');await expect(submit).toBeEnabled();
+ await expect.poll(getScroll).toBe(700);
  // CSS-only writes and HTML writes both reach the open review through DSH resources.
  await writeFile(join(dir,'site.css'),'#search{margin:40px;background:rgb(80,120,90);color:white;padding:16px;}');
  await expect(button).toHaveCSS('background-color','rgb(80, 120, 90)',{timeout:15000});await expect(submit).toBeDisabled();

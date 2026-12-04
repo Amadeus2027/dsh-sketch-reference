@@ -13,7 +13,9 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
  const [pathInput,setPathInput]=useState(draft.path);
  const {page,busy,error,setError,read:load}=useWebPreview(owner,read,draft.path);
  const editingPath=!!page&&pathInput!==page.path;
- const [marking,setMarking]=useState(false),[loaded,setLoaded]=useState(false);
+ const [marking,setMarking]=useState(false);
+ const [loadedRevision,setLoadedRevision]=useState<string>();
+ const loaded=!!page&&loadedRevision===page.revision;
  const note=useRef<HTMLInputElement>(null);
  const frame=useRef<HTMLIFrameElement>(null);
  const lastScroll=useRef<{path:string;x:number;y:number}|null>(null);
@@ -21,10 +23,7 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
  const [storageError,setStorageError]=useState(false);
  useLayoutEffect(()=>mountStyles(),[]);
  useEffect(()=>{try{sessionStorage.setItem(key,JSON.stringify(draft));}catch{setStorageError(true);}},[draft,key]);
- useLayoutEffect(()=>{
-  setLoaded(false);
-  setMarking(false);
- },[page?.revision]);
+ useLayoutEffect(()=>setMarking(false),[page?.revision]);
  const open=()=>load(pathInput,next=>{
   setPathInput(next.path);
   setDraft(old=>old.path===next.path?old:{...old,path:next.path});
@@ -35,6 +34,7 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
   const element=frame.current,win=element?.contentWindow;
   if(!loaded||!page||!element||!win)return;
   const sync=()=>{
+   if(frame.current!==element)return;
    const offset={x:win.scrollX,y:win.scrollY};
    lastScroll.current={path:page.path,...offset};
    setView({width:win.innerWidth,height:win.innerHeight,...offset});
@@ -59,12 +59,13 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
  const saved=current?{x:mark.x-view.x,y:mark.y-view.y,w:mark.w,h:mark.h}:null;
  const guidance=storageError?'本标签页暂时无法保存批注草稿':editingPath?'打开新网页，或取消后继续批注':mark&&!current?'网页或视口已变化，请重新圈选':current?'已选区域 · 填写意见后加入聊天':marking?'点击元素，或拖动圈出区域':'选择「圈选区域」开始批注';
  const previewLoaded=()=>{
+  if(!page)return;
   const win=frame.current?.contentWindow,previous=lastScroll.current;
-  if(win&&page){
+  if(win){
    if(previous?.path===page.path)win.scrollTo({left:previous.x,top:previous.y,behavior:'instant'});
    else if(mark?.path===page.path&&mark.revision===page.revision)win.scrollTo({left:mark.scrollX,top:mark.scrollY,behavior:'instant'});
   }
-  setLoaded(true);
+  setLoadedRevision(page.revision);
  };
  return <section className={css.webReview} aria-label="网页批注">
   <header>
