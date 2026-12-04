@@ -32,6 +32,17 @@ it('reads a saved compact snapshot without editor, image export or an LLM',async
  expect(JSON.stringify(result)).not.toContain('NO_LEAK');expect(JSON.stringify(result)).not.toContain('deleted');expect(result).not.toHaveProperty('owner');
  await s.read();expect(s.agent.measurements[1]).toMatchObject({cacheHit:true,inputTokens:null});expect(s.stats().writes).toBe(0);
 });
+it('keeps summaries lean and exposes current and pending positions separately on a targeted read',async()=>{
+ const revision=randomUUID(),proposal={id:randomUUID(),status:'pending',baseRevision:revision,operations:[{op:'move',elementId:'rect',x:60,y:40}]};
+ const s=await setup(undefined,undefined,{get:()=>proposal} as unknown as EditRepository);
+ const drawing=s.drawing();drawing.revision=revision;drawing.scene.elements[0]!.backgroundColor='#fff2b3';
+ const summary=await s.read(),wire=JSON.stringify(summary);
+ expect(wire).not.toContain('pendingPosition');expect(wire).not.toContain('#fff2b3');
+ expect(Buffer.byteLength(wire)).toBeLessThan(1000);
+ expect(await s.agent.read(session,{mode:'elements',revision,elementIds:['rect']},s.signal)).toMatchObject({
+  elements:[{id:'rect',x:20,y:40,pendingPosition:{x:60,y:40},style:{backgroundColor:'#fff2b3'}}],
+ });
+});
 it('describes an applied proposal as history when the current drawing has changed',async()=>{
  const historical={id:randomUUID(),status:'applied',baseRevision:randomUUID(),operations:[{op:'move',elementId:'rect',x:60,y:40}]};
  const s=await setup(undefined,undefined,{get:()=>historical} as unknown as EditRepository);
@@ -172,7 +183,7 @@ it('uses the fixed DSH tool DSL and requires an owning Agent, never model-provid
 it('advertises operation capabilities from the full-scene admission rules without scene writes',async()=>{
  const s=await setup(),before=canonical(s.drawing());
  const result=await s.agent.read(session,{mode:'elements'},s.signal);
- expect(result).toMatchObject({elements:[{id:'rect',allowedOperations:[]},{id:'text',allowedOperations:[]},{id:'free',allowedOperations:['move','delete']}]});
+ expect(result).toMatchObject({elements:[{id:'rect',allowedOperations:[]},{id:'text',allowedOperations:[]},{id:'free',allowedOperations:['move','style','delete']}]});
  expect(s.stats().writes).toBe(0);expect(canonical(s.drawing())).toBe(before);
 });
 it('reads explicitly set native selection and its bound labels without changing the full-summary cache or drawing',async()=>{

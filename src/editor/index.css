@@ -89,3 +89,5 @@
  --color-surface-primary-container: var(--color-primary-light);
  --color-on-primary-container: var(--sketch-text);
 }
+
+.editReplacement{margin:4px 0;color:var(--sketch-blue);font-size:12px}

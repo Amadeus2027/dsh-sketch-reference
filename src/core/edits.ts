@@ -9,6 +9,14 @@ const span=z.number().min(0).max(EDIT_LIMITS.coordinate);
 const arrowPoints=z.tuple([z.tuple([coordinate,coordinate]),z.tuple([coordinate,coordinate])]);
 const id=z.string().min(1).max(256);
 const label=(max:number)=>z.string().refine(v=>!!v.trim()&&!v.includes('\0')&&Array.from(v).length<=max);
+const hexColor=z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const styleOperation=z.object({
+ op:z.literal('style'),elementId:id,
+ backgroundColor:z.union([hexColor,z.literal('transparent')]).optional(),
+ fillStyle:z.enum(['solid','hachure','cross-hatch','zigzag']).optional(),
+ strokeColor:hexColor.optional(),strokeWidth:z.number().min(1).max(16).optional(),
+ fontSize:z.number().min(8).max(128).optional(),
+}).strict().refine(({op:_op,elementId:_id,...style})=>Object.values(style).some(v=>v!==undefined),'请提供至少一个样式字段');
 export const editOperationSchema=z.discriminatedUnion('op',[
  z.object({op:z.literal('create'),type:z.enum(['rectangle','ellipse','diamond','text','arrow']),x:coordinate,y:coordinate,width:span,height:span,text:label(EDIT_LIMITS.text).optional(),points:arrowPoints.optional()}).strict().superRefine((v,ctx)=>{
   if((v.type==='text')!==!!v.text)ctx.addIssue({code:'custom',message:'只有 text 图形必须提供 text；文字尺寸由 Excalidraw 计算'});
@@ -22,11 +30,19 @@ export const editOperationSchema=z.discriminatedUnion('op',[
  z.object({op:z.literal('move'),elementId:id,x:coordinate,y:coordinate}).strict(),
  z.object({op:z.literal('resize'),elementId:id,width:size,height:size}).strict(),
  z.object({op:z.literal('delete'),elementId:id}).strict(),
+ styleOperation,
 ]);
-export const proposeEditSchema=z.object({revision:z.uuid(),expectedProposalId:z.uuid().nullable(),summary:label(240),operations:z.array(editOperationSchema).min(1).max(EDIT_LIMITS.operations)}).strict().refine(v=>new TextEncoder().encode(JSON.stringify(v)).length<=EDIT_LIMITS.bytes,'修改提议超过大小上限');
+export const proposeEditSchema=z.object({revision:z.uuid(),expectedProposalId:z.uuid().nullable(),moveBase:z.enum(['saved','pending']).optional(),summary:label(240),operations:z.array(editOperationSchema).min(1).max(EDIT_LIMITS.operations)}).strict().refine(v=>new TextEncoder().encode(JSON.stringify(v)).length<=EDIT_LIMITS.bytes,'修改提议超过大小上限');
 export type EditOperation=z.infer<typeof editOperationSchema>;
+export function styleChanges({backgroundColor,fillStyle,strokeColor,strokeWidth,fontSize}:Extract<EditOperation,{op:'style'}>){
+ return {
+  ...(backgroundColor!==undefined&&{backgroundColor}),...(fillStyle!==undefined&&{fillStyle}),
+  ...(strokeColor!==undefined&&{strokeColor}),...(strokeWidth!==undefined&&{strokeWidth}),
+  ...(fontSize!==undefined&&{fontSize}),
+ };
+}
 export const proposalSchema=z.object({id:z.uuid(),owner:ownerSchema,baseRevision:z.uuid(),before:sceneSchema,goal:drawingSchema.shape.goal,summary:label(240),operations:proposeEditSchema.shape.operations,
- createdAt:z.iso.datetime(),status:z.enum(['pending','applied','dismissed']),resultRevision:z.uuid().optional(),applicationDigest:z.string().regex(/^[a-f0-9]{64}$/).optional(),toolCallKey:z.string().regex(/^[a-f0-9]{64}$/),toolInputDigest:z.string().regex(/^[a-f0-9]{64}$/),
+ createdAt:z.iso.datetime(),supersedesProposalId:z.uuid().optional(),status:z.enum(['pending','applied','dismissed']),resultRevision:z.uuid().optional(),applicationDigest:z.string().regex(/^[a-f0-9]{64}$/).optional(),toolCallKey:z.string().regex(/^[a-f0-9]{64}$/),toolInputDigest:z.string().regex(/^[a-f0-9]{64}$/),
 }).strict().superRefine((v,ctx)=>{if(v.status==='applied'&&(!v.resultRevision||!v.applicationDigest))ctx.addIssue({code:'custom',message:'应用记录缺少保存确认'});});
 export type EditProposal=z.infer<typeof proposalSchema>;
 /** Applied is a receipt, not a claim about the current canvas after undo/edit. */
@@ -48,10 +64,26 @@ export function editRestrictions(scene:Drawing['scene']){
  return result;
 }
 
-/** A capability list derived from the same admission rules, not a permission grant. */
-export function allowedOperations(element:Drawing['scene']['elements'][number],restriction?:EditRestriction):('move'|'resize'|'delete')[]{
+const shapeTypes=new Set(['rectangle','ellipse','diamond']);
+const styledStrokeTypes=new Set([...shapeTypes,'line','arrow','freedraw','text']);
+type SceneElement=Drawing['scene']['elements'][number];
+function canSetFontSize(e:SceneElement){
+ return e.type==='text'&&e.autoResize===true&&e.fontSize!==undefined&&e.lineHeight!==undefined&&!!e.text;
+}
+
+export function allowedOperations(element:SceneElement,restriction?:EditRestriction):Exclude<EditOperation['op'],'create'>[]{
  if(restriction||element.isDeleted)return [];
- return ['rectangle','ellipse','diamond'].includes(element.type)?['move','resize','delete']:['move','delete'];
+ const operations:Exclude<EditOperation['op'],'create'>[]=['move'];
+ if(shapeTypes.has(element.type))operations.push('resize');
+ if(styledStrokeTypes.has(element.type))operations.push('style');
+ operations.push('delete');
+ return operations;
+}
+
+export function pendingMoves(proposal:EditProposal|null|undefined){
+ const positions=new Map<string,{x:number;y:number}>();
+ if(proposal?.status==='pending')for(const op of proposal.operations)if(op.op==='move')positions.set(op.elementId,{x:op.x,y:op.y});
+ return positions;
 }
 
 /** Admission only; geometry/rendering is delegated to public Excalidraw APIs. */
@@ -70,7 +102,12 @@ export function validateOperations(scene:Drawing['scene'],operations:EditOperati
   const e=live.get(op.elementId);
   if(!e)throw new SketchError('ELEMENT_NOT_FOUND','目标不存在或已删除，请重新读取草图',409);
   if(restrictions.has(e.id))throw new SketchError('UNSUPPORTED_EDIT','首版不修改锁定、绑定或分组元素，请手动调整',409);
-  if(!allowedOperations(e,restrictions.get(e.id)).includes(op.op))throw new SketchError('UNSUPPORTED_EDIT','首版仅调整独立矩形、椭圆和菱形尺寸，请手动调整其他图形',409);
+  if(!allowedOperations(e).includes(op.op))throw new SketchError('UNSUPPORTED_EDIT',op.op==='resize'?'首版仅调整独立矩形、椭圆和菱形尺寸，请手动调整其他图形':'此元素的样式请在画板手动调整',409);
+  if(op.op==='style'){
+   if((op.backgroundColor!==undefined||op.fillStyle!==undefined)&&!shapeTypes.has(e.type))throw new SketchError('UNSUPPORTED_EDIT','填充只支持独立的矩形、椭圆或菱形',422);
+   if(op.strokeWidth!==undefined&&e.type==='text')throw new SketchError('UNSUPPORTED_EDIT','文字可改颜色和字号，不能改描边宽度',422);
+   if(op.fontSize!==undefined&&!canSetFontSize(e))throw new SketchError('UNSUPPORTED_EDIT','字号只支持自动调整尺寸的独立文字，请在画板手动调整其他文字',422);
+  }
   if(op.op==='delete')live.delete(e.id);
  }
  if(live.size+additions>SCENE_LIMITS.maxSceneElements)throw new SketchError('EDIT_LIMIT','修改后图形数量超过场景上限，请减少新增图形',413);
@@ -80,11 +117,14 @@ export function validateOperations(scene:Drawing['scene'],operations:EditOperati
 export function validateEditScene(proposal:EditProposal,scene:Drawing['scene']){
  validateOperations(proposal.before,proposal.operations);
  const expected=new Map(proposal.before.elements.filter(e=>!e.isDeleted).map(e=>[e.id,structuredClone(e)]));
+ const originalElements=new Map(proposal.before.elements.map(e=>[e.id,e]));
  const creates=new Map<string,Extract<EditOperation,{op:'create'}>>();
  proposal.operations.forEach((op,index)=>{
   if(op.op==='create'){creates.set(createdElementId(proposal.id,index),op);return;}
   if(op.op==='delete'){expected.delete(op.elementId);return;}
-  Object.assign(expected.get(op.elementId)!,op.op==='move'?{x:op.x,y:op.y}:{width:op.width,height:op.height});
+  const element=expected.get(op.elementId)!;
+  if(op.op==='style')Object.assign(element,styleChanges(op));
+  else Object.assign(element,op.op==='move'?{x:op.x,y:op.y}:{width:op.width,height:op.height});
  });
  const ids=[...expected.keys(),...creates.keys()];
  if(canonical(scene.appState)!==canonical(proposal.before.appState)||canonical(scene.elements.map(e=>e.id))!==canonical(ids))throw new SketchError('INVALID_EDIT','修改结果包含未提议的场景变化');
@@ -92,7 +132,19 @@ export function validateEditScene(proposal:EditProposal,scene:Drawing['scene']){
  const stable=(e:unknown)=>Object.fromEntries(Object.entries(e as Record<string,unknown>).filter(([key])=>!volatile.has(key)));
  for(const e of scene.elements){
   const original=expected.get(e.id),op=creates.get(e.id);
-  if(original){if(canonical(stable(original))!==canonical(stable(e)))throw new SketchError('INVALID_EDIT','修改结果包含未提议的元素变化');continue;}
+  if(original){
+   const before=originalElements.get(e.id)!;
+   if(original.fontSize!==before.fontSize&&before.fontSize&&original.fontSize&&before.lineHeight&&before.text){
+    // Browser-native font measurement can round glyph widths differently.
+    const estimatedWidth=before.width*original.fontSize/before.fontSize;
+    const height=before.text.split('\n').length*original.fontSize*before.lineHeight;
+    if(Math.abs(e.width-estimatedWidth)>Math.max(4,estimatedWidth*0.15)||Math.abs(e.height-height)>0.01)
+     throw new SketchError('INVALID_EDIT','字号调整产生的文字尺寸与提议不一致');
+    Object.assign(original,{width:e.width,height:e.height});
+   }
+   if(canonical(stable(original))!==canonical(stable(e)))throw new SketchError('INVALID_EDIT','修改结果包含未提议的元素变化');
+   continue;
+  }
   if(!op||e.isDeleted||e.type!==op.type||e.x!==op.x||e.y!==op.y||e.link||e.locked||e.containerId||e.startBinding||e.endBinding||e.boundElements?.length||e.groupIds?.length||e.customData||e.frameId||e.roundness)throw new SketchError('INVALID_EDIT','新增图形不符合受限提议');
   const style={angle:0,strokeColor:'#1e1e1e',backgroundColor:'transparent',fillStyle:'solid',strokeWidth:1,strokeStyle:'solid',roughness:1,opacity:100};
   if(Object.entries(style).some(([k,v])=>e[k]!==undefined&&e[k]!==v))throw new SketchError('INVALID_EDIT','新增图形包含未提议的样式');

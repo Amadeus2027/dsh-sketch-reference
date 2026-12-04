@@ -24,7 +24,7 @@
 | **Make slides** | Sketch each page’s regions → request editable slides → revise a specific page |
 | **Discuss a detail** | Select shapes or open an anchored comment → ask a follow-up → preview and approve canvas edits |
 
-**Keep drawing and discussion connected:** sketches are session-bound; the Agent reads structure and PNGs on demand. Comments can point to shapes. AI edits to the root sketch require a preview and approval; stale proposals cannot overwrite a newer drawing. Drawing, moving shapes and viewing comments do not trigger model calls.
+**Keep drawing and discussion connected.** The Agent reads a session’s sketch summary, then fetches element details or a PNG as needed. Root sketch edits require preview and approval. Main-branch builds can also propose fill and stroke changes on supported standalone shapes, and font size changes on auto-sized standalone text. Adjust locked, grouped and bound elements on the canvas.
 
 <details>
 <summary><strong>Real example: four sketches → an e-commerce website</strong></summary>

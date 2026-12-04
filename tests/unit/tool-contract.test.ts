@@ -25,9 +25,9 @@ it('registers only schema keywords supported by the pinned DSH and rejects extra
  for(const tool of tools){expect(()=>assertSupportedJsonSchema(tool.parameters)).not.toThrow();expect(()=>assertSupportedJsonSchema(tool.output.schema)).not.toThrow();expect(tool.parameters.additionalProperties).toBe(false);}
  expect(()=>assertSupportedJsonSchema({type:'array',items:{type:'string'},maxItems:3})).toThrow('supported keyword');
 });
-it('advertises disjoint exact shapes for create/text/move/resize/delete',()=>{
+it('advertises disjoint exact shapes for create/text/move/resize/style/delete',()=>{
  const tool=fixture().tools.find(t=>t.name==='sketch_propose_edit')!;
- const valid=[{op:'create',type:'rectangle',x:0,y:0,width:50,height:30},{op:'create',type:'text',x:0,y:0,width:50,height:30,text:'你好'},{op:'move',elementId:'a',x:20,y:30},{op:'resize',elementId:'a',width:40,height:50},{op:'delete',elementId:'a'}];
+ const valid=[{op:'create',type:'rectangle',x:0,y:0,width:50,height:30},{op:'create',type:'text',x:0,y:0,width:50,height:30,text:'你好'},{op:'move',elementId:'a',x:20,y:30},{op:'resize',elementId:'a',width:40,height:50},{op:'delete',elementId:'a'},{op:'style',elementId:'a',backgroundColor:'#fff2b3',fillStyle:'solid'}];
  for(const operation of valid)expect(validateJsonSchemaValue(tool.parameters,{...base(),operations:[operation]})).toEqual([]);
  for(const operation of [{...valid[3],x:1},{...valid[0],text:'多余文字'},{...valid[1],text:undefined},{op:'move',elementId:'a',x:1},{...valid[4],width:2}]){
   expect(validateJsonSchemaValue(tool.parameters,JSON.parse(JSON.stringify({...base(),operations:[operation]})))).not.toEqual([]);
@@ -52,7 +52,7 @@ it('advertises arrow points only for arrows and returns recoverable feedback for
  await expect(tool.execute(input,exec)).resolves.toHaveProperty('proposalId');
  expect(validateJsonSchemaValue(tool.parameters,{...input,operations:[{...arrow,type:'rectangle'}]})).not.toEqual([]);
  await expect(tool.execute({...input,operations:[{...arrow,width:81}]},exec)).rejects.toMatchObject({code:'INVALID_ARGUMENTS',message:expect.stringContaining('points')});
- expect(tool.description).toContain('Appearance/style changes are unsupported');
+ expect(tool.description).toContain('change fill, stroke or font size');
 });
 it('executes the same closed parameter root advertised to the host before calling the service',async()=>{
  const {tools,exec,read}=fixture(),tool=tools[0]!;
@@ -82,7 +82,7 @@ it('uses native result cards without changing model JSON, images, failures or ol
 });
 it('keeps advertised capabilities identical to admission including incoming bindings',()=>{
  const scene:Drawing['scene']={elements:[{id:'r',type:'rectangle',x:0,y:0,width:10,height:10},{id:'f',type:'freedraw',x:0,y:0,width:10,height:10}],appState:{},files:{}};
- expect(allowedOperations(scene.elements[0]!)).toEqual(['move','resize','delete']);expect(allowedOperations(scene.elements[1]!)).toEqual(['move','delete']);
+ expect(allowedOperations(scene.elements[0]!)).toEqual(['move','resize','style','delete']);expect(allowedOperations(scene.elements[1]!)).toEqual(['move','style','delete']);
  expect(allowedOperations(scene.elements[0]!,'bound')).toEqual([]);
  expect(()=>validateOperations(scene,[{op:'resize',elementId:'f',width:20,height:20}])).toThrow('独立矩形');
  expect(()=>validateOperations(scene,[{op:'move',elementId:'f',x:20,y:20}])).not.toThrow();
