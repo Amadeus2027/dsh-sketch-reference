@@ -4,7 +4,7 @@
 
 ### 画出想法，交给 DSH
 
-[![Release](https://img.shields.io/github/v/release/Amadeus2027/dsh-sketch-reference?label=release&color=4176e6)](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) [![CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) [![DSH](https://img.shields.io/badge/DSH-alpha.1_%7C_alpha.2-536DFE)](docs/dsh-compatibility.md) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Amadeus2027/dsh-sketch-reference?label=release&color=4176e6)](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) [![CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) [![DSH Web main](https://img.shields.io/badge/DSH%20Web%20main-0.2.2--rc.5%20%7C%200.2.3--alpha.2-536DFE)](#快速开始) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [**安装**](#快速开始) · [**使用指南**](docs/usage.md) · [**更新记录**](docs/release-v0.7.0.md) · [**English**](README.en.md)
 
@@ -39,11 +39,12 @@ Windows DSH alpha.2 的真实 DeepSeek 对话读取 4 张草图及关联，生�
 
 ## 快速开始
 
-需要 DSH **0.2.2-rc.5／0.2.3-alpha.2**？请使用包含[本轮适配](docs/maintenance-current-dsh-20261126.md)的源码或对应 CI 包；下面的 v0.7.0 Release 下载尚不包含这些改动。
+- **正式版 v0.7.0** 适用于 DSH Web `0.2.1-alpha.1` 和 `0.2.1-alpha.2`，使用下面的安装命令。
+- **DSH Web `0.2.2-rc.5` 或 `0.2.3-alpha.2`** 使用 [main 分支的 CI 安装包](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml?query=branch%3Amain)，或展开下方的源码 ZIP 安装方式。[兼容性验证](docs/dsh-compatibility.md)
 
-预先安装 **DSH Web `0.2.1-alpha.1` 或 `0.2.1-alpha.2`**，并确保 pnpm 可用。无需另装 Excalidraw 或额外配置 AI 密钥。升级前等待草图保存、导出备份并退出正在运行的 DSH。
+先安装对应版本的 DSH Web 并准备 pnpm。无需另装 Excalidraw 或额外配置 AI 密钥。升级前等待草图保存、导出备份并退出 DSH。
 
-通过官方插件管理器安装 **[v0.7.0](https://github.com/Amadeus2027/dsh-sketch-reference/releases/tag/v0.7.0)**：
+通过官方插件管理器安装 **[v0.7.0 正式包](https://github.com/Amadeus2027/dsh-sketch-reference/releases/tag/v0.7.0)**。
 
 ```sh
 dsh plugin --profile web add https://github.com/Amadeus2027/dsh-sketch-reference/releases/download/v0.7.0/dsh-sketch-reference-0.7.0.tgz
@@ -79,7 +80,7 @@ dsh web
 pnpm install --frozen-lockfile
 pnpm run bundle
 # 等待保存并退出 DSH；路径替换为实际解压目录
-dsh plugin --profile web add "/绝对路径/dsh-sketch-reference-0.7.0"
+dsh plugin --profile web add "/绝对路径/解压后的源码目录"
 dsh web
 ```
 

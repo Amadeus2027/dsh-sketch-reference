@@ -21,6 +21,16 @@ jobs:
       - run: pnpm test
       - run: pnpm run bundle
       - run: pnpm pack
+      - run: pnpm run verify:size *.tgz
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm run test:browser:graph
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workflow-graph-results
+          path: |
+            test-results/graph/report.json
+            test-results/graph/full-size-report.json
       - run: sha256sum *.tgz > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:

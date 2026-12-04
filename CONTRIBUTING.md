@@ -18,6 +18,10 @@
 
 ## 验证证据
 
+单测放在 `tests/unit/`，浏览器验收放在 `tests/browser/`，共享夹具放在 `tests/fixtures/`，手动基准与演示生成脚本放在 `tests/tools/`。在仓库根目录通过 `pnpm test` 和各 `pnpm run test:browser:*` 命令运行。
+
+CI 使用 `pnpm run verify:size <安装包.tgz>` 检查包体上限 16 MiB、宿主客户端上限 185 KiB 和最大编辑器脚本 gzip 上限 768 KiB。浏览器验收检查画板初开时的 JS 与 CSS 总量不超过 1850 KiB，工作流组件和字体子集工具延后加载。工作流浏览器验收在 100 节点、300 连线及 800 ms 保存延迟下拖动和缩放，P95 帧间隔超过 200 ms 时失败。该阈值用于捕捉严重回归，实际帧间隔可在工作流 CI 产物中查阅。
+
 更改 UI、会话绑定、附件桥或宿主生命周期时，在专用本地 Web profile 执行 `pnpm run test:browser`；准备方式见 `docs/validation.md`。构建包还应在干净 profile 中验证安装与移除。
 
 模拟模型测试只能证明请求和解析契约。真实 AI 功能验收需使用有效 DS 配置，明确记录路线、场景和结果；不上传凭据。未实测的模型效果、平台或宿主状态应继续标为待验收。

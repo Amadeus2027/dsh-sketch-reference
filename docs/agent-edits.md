@@ -79,7 +79,7 @@ Renderer heap 开板前约 47.7MB，开板并五次重开后约 94.7MB；包含�
 - `src/core/edits.ts`、`src/host/edit-repository.ts`：严格操作与候选结果验证、独立提议域、CAS 与 receipt 恢复。
 - `src/core/agent.ts`、`src/host/agent.ts`、`src/host/tools.ts`、`src/host/service.ts`：官方提议工具、渐进重点读取、会话校验和现有 SSE/RPC 扩展；`src/core/limits.ts` 保持确认请求大小与草稿配套。
 - `src/editor/edit-scene.ts`、`edit-proposals.tsx`、`App.tsx`、`autosave.ts`、`agent-comments.ts`、`index.css`：公开图形 API、用户预览/确认、原生撤销、静默通知合并、轻量界面与重点入口。
-- `tests/edits.test.ts`、`agent.test.ts`、`browser-edits.mjs`、`browser-focus.mjs`、`browser-persistence.mjs` 及原生脚本模型夹具：新增权限、并发、恢复、稳定 revision 与实际浏览器回归。
+- `tests/unit/edits.test.ts`、`agent.test.ts`、`tests/browser/edits.mjs`、`tests/browser/focus.mjs`、`tests/browser/persistence.mjs` 及原生脚本模型夹具：新增权限、并发、恢复、稳定 revision 与实际浏览器回归。
 - `package.json`、README、CONTRIBUTING、REUSE 与相关文档：候选版本、命令和证据更新。锁文件、固定依赖及第三方许可保留。
 
 

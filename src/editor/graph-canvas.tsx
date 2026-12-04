@@ -1,4 +1,4 @@
-import {memo, useEffect, useMemo, useState, type MutableRefObject} from 'react';
+import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject} from 'react';
 import {ReactFlow, Background, Controls, Handle, Position, MarkerType, useUpdateNodeInternals, type Node, type NodeProps, type NodeChange, type EdgeChange, type Connection, type Viewport, type ReactFlowInstance, type Edge} from '@xyflow/react';
 import {getCommonBounds} from '@excalidraw/excalidraw';
 import type {NonDeletedExcalidrawElement} from '@excalidraw/excalidraw/element/types';
@@ -73,7 +73,20 @@ export function GraphCanvas({theme, content, contentRef, thumbnails, revisions, 
  layoutLocked, locked, onInit, layout, checkpoint, select, openNode, clearSelection, connect, reconnect}: GraphCanvasProps) {
  // Viewport changes do not change thumbnail data or connection handles.
  const outgoing=useMemo(()=>{const map=new Map<string,GraphEdge[]>();for(const edge of content.edges){const edges=map.get(edge.sourceNodeId)??[];edges.push(edge);map.set(edge.sourceNodeId,edges);}return map;},[content.edges]);
- const flowNodes=useMemo<SketchFlowNode[]>(()=>content.nodes.map(n=>({id:n.id,type:'sketch',ariaLabel:n.name,width:300,height:253,position:n.position,data:{node:n,cache:thumbnails,revision:revisions.get(n.id),edges:outgoing.get(n.id)??emptyEdges,locate:locate?.sourceNodeId===n.id?locate.anchor:null},selected:selectedNode===n.id})),[content.nodes,outgoing,thumbnails,revisions,locate,selectedNode]);
+ const committedNodes=useRef(new Map<string,SketchFlowNode>());
+ const flowNodes=useMemo<SketchFlowNode[]>(()=>content.nodes.map(node=>{
+  const previous=committedNodes.current.get(node.id);
+  const revision=revisions.get(node.id);
+  const edges=outgoing.get(node.id)??emptyEdges;
+  const anchor=locate?.sourceNodeId===node.id?locate.anchor:null;
+  const selected=selectedNode===node.id;
+  // React Flow can keep its internal node when an unrelated node moves.
+  if(previous?.data.node===node&&previous.data.revision===revision&&previous.data.cache===thumbnails
+     &&previous.data.edges===edges&&previous.data.locate===anchor&&previous.selected===selected)return previous;
+  return {id:node.id,type:'sketch',ariaLabel:node.name,width:300,height:253,position:node.position,selected,
+   data:{node,cache:thumbnails,revision,edges,locate:anchor}};
+ }),[content.nodes,outgoing,thumbnails,revisions,locate,selectedNode]);
+ useLayoutEffect(()=>{committedNodes.current=new Map(flowNodes.map(node=>[node.id,node]));},[flowNodes]);
  const flowEdges=useMemo<Edge[]>(()=>content.edges.map(e=>({id:e.id,zIndex:1001,source:e.sourceNodeId,target:e.targetNodeId,sourceHandle:e.anchor.kind==='node'?'node':e.id,label:e.label||(e.type==='detail'?'细节展开':'页面跳转'),selected:selected===e.id,markerEnd:{type:MarkerType.ArrowClosed,color:e.type==='detail'?'var(--sketch-detail)':'var(--sketch-blue)'},style:{stroke:e.type==='detail'?'var(--sketch-detail)':'var(--sketch-blue)',strokeWidth:2,...(e.type==='detail'?{strokeDasharray:'7 5'}:{})}})),[content.edges,selected]);
  const selectionChanges=(kind:'node'|'edge',changes:readonly (NodeChange<SketchFlowNode>|EdgeChange)[])=>{
   for(const change of changes){

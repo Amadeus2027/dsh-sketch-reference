@@ -131,7 +131,7 @@ Codex 再把左上矩形设为唯一重点。DeepSeek 显式请求 scope:all，�
 - src/host/tool-feedback.ts：固定宿主支持的参数/输出契约、启动断言、入口校验、可恢复错误及纯投影。
 - src/core/edits.ts：复用准入规则生成能力列表；不改几何实现。
 - src/host/agent.ts：返回能力列表、scope 内计数与批注；OUTPUT_LIMIT 指引不再要求 Agent 自行改用户文字。
-- tests/tool-contract.test.ts、tests/agent.test.ts、tests/comments.test.ts：契约、闭合入口、错误恢复、不回显输入、能力一致性、重点计数和旧批次更新。
+- tests/unit/tool-contract.test.ts、tests/unit/agent.test.ts、tests/unit/comments.test.ts：契约、闭合入口、错误恢复、不回显输入、能力一致性、重点计数和旧批次更新。
 - package.json / README.md / docs：0.5.0 版本与真实证据，无依赖升级。
 
 复用现有 DSH defineTool、raw schema 校验和 Composer 桥，插件批注/修改仓库及 Excalidraw 原生导入、预览、场景更新、保存和撤销。本轮未修改客户端布局、附件存储、几何引擎、审批链或视觉导出调度。无新增 Agent 工具、模型服务或后台模型请求。

@@ -53,6 +53,6 @@ v0.6.5 Windows、真实模型／网络故障／429／超时、非默认工具模
 
 独立目录执行 `pnpm install --frozen-lockfile`、`pnpm run bundle` 与 `pnpm run verify:distribution` 成功，无依赖或源码修改。两版官方 CLI 的 `dsh plugin --profile web add "/源码目录"` 均成功，在各自全新隔离 Web profile 中保存 `link:` 依赖并选择插件；没有先执行 `pnpm pack`，没有版本豁免或手工编辑 profile。源码构建完成后启动 alpha.1、alpha.2，均可正常打开画板。
 
-两版裸官方宿主无模型测试覆盖层。Chromium 的入口/资源检查与 `tests/browser-smoke.mjs` 均通过：中文绘图、保存、PNG 解码和可编辑草稿导出、关闭重开、原生附件、已有输入保留、附件去重、窄屏关闭、匿名请求拒绝及无 CDN 请求。复验按宿主分别保存输出，避免共享测试下载目录。没有模型调用；不替代 Windows、Desktop 或真实模型验收。
+两版裸官方宿主无模型测试覆盖层。Chromium 的入口/资源检查与 `tests/browser/smoke.mjs` 均通过：中文绘图、保存、PNG 解码和可编辑草稿导出、关闭重开、原生附件、已有输入保留、附件去重、窄屏关闭、匿名请求拒绝及无 CDN 请求。复验按宿主分别保存输出，避免共享测试下载目录。没有模型调用；不替代 Windows、Desktop 或真实模型验收。
 
 源码目录保持链接，因此删除或移动它会使插件失效。中英文 README、安装指南和源码传输说明已明确目录安装及构建/保留/升级要求；预构建 tgz 安装仍保留。
