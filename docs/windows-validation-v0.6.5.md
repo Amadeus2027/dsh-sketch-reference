@@ -20,14 +20,14 @@
 
 ## 本次实际通过的浏览器回归
 
-- `node tests/browser-native.mjs`：原生线条/箭头手绘及严格保存；快速关闭前保存；恢复存储被禁用时服务器保存；原生 Composer DOM/文字保留；主题实时同步不改 revision、不重载 iframe；会话切换和关闭重开。
-- `node tests/browser-comment-polish.mjs`：1280×720、1920×1080；紧凑标题/画板详情、各数字标记、翻页、菜单、卡片键盘、状态生命周期；追问/纠正/修改起草均保留已有文字和 PNG，不自动发送。UI 操作不保存草图、不导出 PNG、不调用模型；关闭后 SSE 客户端为 0。
-- `node tests/browser-smoke.mjs`：中文图形与文字、保存恢复、解码后的 PNG、可编辑草稿导出、原生附件及去重；匿名请求拒绝、无 CDN 请求。
-- `node tests/browser-visual.mjs`：当前版本 PNG、选区 PNG、缓存与丢失响应重试；画板关闭后的原生图片工具消息；缺失/过期参考拒绝和会话隔离。
-- `node tests/browser-edits.mjs`：真实原生提议工具，预览/确认前不改图；形状、中文文字、箭头创建和移动/缩放/删除；一次原生撤销恢复；过期提议拒绝、忽略、丢失确认响应后幂等重试、修改前备份和会话隔离。
-- `node tests/browser-agent.mjs`：原生聊天/工具循环、锚定/全局/重叠批注、旧分析批次独立；读操作乱序、丢失 ACK、手动 SSE 恢复；模型失败/取消、关闭读取及事件资源释放。
-- `node tests/browser-focus.mjs`：原生框选、显式重点、不改正式场景；局部工具读取、关板继续、过期拒绝、跨会话隔离与清除重点。
-- `node tests/browser-dsh-compatibility.mjs`，`directory`：调用 alpha.2 原生 `working_directory`，有效执行目录改变后，草图 owner、iframe 和数据保持；后续保存正常，旧 revision 的 CAS 写入被拒绝。
+- `node tests/browser/native.mjs`：原生线条/箭头手绘及严格保存；快速关闭前保存；恢复存储被禁用时服务器保存；原生 Composer DOM/文字保留；主题实时同步不改 revision、不重载 iframe；会话切换和关闭重开。
+- `node tests/browser/comment-polish.mjs`：1280×720、1920×1080；紧凑标题/画板详情、各数字标记、翻页、菜单、卡片键盘、状态生命周期；追问/纠正/修改起草均保留已有文字和 PNG，不自动发送。UI 操作不保存草图、不导出 PNG、不调用模型；关闭后 SSE 客户端为 0。
+- `node tests/browser/smoke.mjs`：中文图形与文字、保存恢复、解码后的 PNG、可编辑草稿导出、原生附件及去重；匿名请求拒绝、无 CDN 请求。
+- `node tests/browser/visual.mjs`：当前版本 PNG、选区 PNG、缓存与丢失响应重试；画板关闭后的原生图片工具消息；缺失/过期参考拒绝和会话隔离。
+- `node tests/browser/edits.mjs`：真实原生提议工具，预览/确认前不改图；形状、中文文字、箭头创建和移动/缩放/删除；一次原生撤销恢复；过期提议拒绝、忽略、丢失确认响应后幂等重试、修改前备份和会话隔离。
+- `node tests/browser/agent.mjs`：原生聊天/工具循环、锚定/全局/重叠批注、旧分析批次独立；读操作乱序、丢失 ACK、手动 SSE 恢复；模型失败/取消、关闭读取及事件资源释放。
+- `node tests/browser/focus.mjs`：原生框选、显式重点、不改正式场景；局部工具读取、关板继续、过期拒绝、跨会话隔离与清除重点。
+- `node tests/browser/dsh-compatibility.mjs`，`directory`：调用 alpha.2 原生 `working_directory`，有效执行目录改变后，草图 owner、iframe 和数据保持；后续保存正常，旧 revision 的 CAS 写入被拒绝。
 
 ## 旧数据升级与官方生命周期
 
@@ -35,11 +35,11 @@
 
 升级后服务器返回的完整记录逐项深比较一致；owner/revision、批注状态、提议和 PNG 不变；浏览器视口/草稿恢复。实时主题切换、关闭画板后的结构及缓存图片读取通过。测试数据由夹具生成，不声称覆盖全部私人历史或所有升级组合；浏览器存储状态由测试正常保存/恢复，未伪造替代草图。
 
-裸官方 Web profile 执行 `dsh plugin --profile web add <tgz>` 成功，无版本豁免。`tests/browser-installation.mjs` 检查：原生入口恰好一个，编辑器打开/关闭，静态资源 200。退出宿主，执行官方 `remove dsh-sketch-reference` 并重启：原生输入框存在，插件入口消失、编辑器资源 404。不是热卸载验证。整个过程未发送模型消息。
+裸官方 Web profile 执行 `dsh plugin --profile web add <tgz>` 成功，无版本豁免。`tests/browser/installation.mjs` 检查：原生入口恰好一个，编辑器打开/关闭，静态资源 200。退出宿主，执行官方 `remove dsh-sketch-reference` 并重启：原生输入框存在，插件入口消失、编辑器资源 404。不是热卸载验证。整个过程未发送模型消息。
 
 ## 性能与资源记录
 
-`node tests/browser-performance.mjs`，250 个确定性矩形，1600×1000。以下为本次单轮测量，不宣称相对旧版提高百分比：
+`node tests/browser/performance.mjs`，250 个确定性矩形，1600×1000。以下为本次单轮测量，不宣称相对旧版提高百分比：
 
 - 首次打开：315.1 ms；五次重开：126.4–187.3 ms。
 - 保存 HTTP 请求两次：33.0 / 40.6 ms；不包含自动保存的 debounce 等待。
@@ -52,8 +52,8 @@
 
 本轮没有复现需要修改产品运行源码的 alpha.2 缺陷。没有为版本制造功能或放宽数据校验。
 
-1. `tests/browser-native.mjs` 画完线条后可能读到上次保存的状态文字，立即查询服务器会早于本轮自动保存。改为轮询服务器已保存的真实线条/箭头，不缩减原断言或绕过保存。
-2. 新增 `tests/browser-installation.mjs`，覆盖无测试 overlay 的官方安装及移除重启。首次脚本因原生中文欢迎/API Key 引导尚未完成而被遮罩拦截；修正中英文按钮和异步引导等待后通过，未修改宿主或产品引导。
+1. `tests/browser/native.mjs` 画完线条后可能读到上次保存的状态文字，立即查询服务器会早于本轮自动保存。改为轮询服务器已保存的真实线条/箭头，不缩减原断言或绕过保存。
+2. 新增 `tests/browser/installation.mjs`，覆盖无测试 overlay 的官方安装及移除重启。首次脚本因原生中文欢迎/API Key 引导尚未完成而被遮罩拦截；修正中英文按钮和异步引导等待后通过，未修改宿主或产品引导。
 3. 本机夹具原先位于插件源码 package 下，被 alpha.2 Loader 视为同一客户端包的多重来源。独立夹具 package 后通过；这是测试设施归属问题，不是正式包重复注册，不修改插件 Header 架构。
 
 ## 自动化检查与来源

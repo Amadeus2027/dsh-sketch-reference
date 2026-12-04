@@ -76,7 +76,7 @@
 | 五次启闭前后（关闭态） | RSS 231.1 → 234.3 MB，heapUsed 79.3 → 86.0 MB；SSE 均 0 | 无控制 GC、无长时间趋势，不能据此认定泄漏或无泄漏；稍后 RSS 198.7 MB |
 | 测试 profile 存储文件 | drawings 2,389,533 B，edits 488,630 B，visual 3,363 B | 包含 JSON 包装与测试历史，不等同于内部配额统计 |
 
-微基准复现：`node --experimental-strip-types tests/benchmark-quota.mjs`。浏览器测量使用 `tests/fixtures/pc-hardening.mjs` 包装现有 operation；需在无凭据测试 profile 中显式启用，输出不包含请求内容。PNG 故障夹具 `pc-export-failure.js` 只供测试副本手工注入，正式包不引用它。
+微基准复现：`node --experimental-strip-types tests/tools/benchmark-quota.mjs`。浏览器测量使用 `tests/fixtures/pc-hardening.mjs` 包装现有 operation；需在无凭据测试 profile 中显式启用，输出不包含请求内容。PNG 故障夹具 `pc-export-failure.js` 只供测试副本手工注入，正式包不引用它。
 
 ## 附件生命周期与未解决边界
 

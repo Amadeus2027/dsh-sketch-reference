@@ -111,7 +111,7 @@ DSH 固定版本、依赖、RPC 协议及有效恢复副本的存储格式未改
 - 安装包 + 真实 DSH/Chromium/Excalidraw + 原生 Agent 执行循环：模型用官方 LlmAdapter 的隔离脚本模拟。真实注册工具被原生 Agent 调用，PNG 在原生请求中可见；元素批注/全局降级/同元素多个可点击编号、原建议共存、状态关闭重开、画板关闭后结构读取、会话切换、修改后过期均通过。只读普通问答没有创建批注；原生 Agent 不触发独立 advice 请求，仅额外的用户显式分析调用一次。
 - 原生模型失败与取消使用脚本流，确认收到取消信号；绘图 revision 和已有 Agent 批次保留，失败后仍能导出 PNG 和加入原生参考附件。未登录 SSE 返回 401；画板关闭后实际事件连接数为零。
 - 原有 native/comments/smoke 回归：主题不改变 revision、不重载 iframe；原生输入 DOM 保留、快速关闭/会话切换前保存、桥重建、反复开关、宽窄屏、旧指令插入、批注 CAS、原生拖动/撤销/平移/缩放/尺寸/删除、JSON 错误/取消/10 秒超时、PNG 与原生附件均通过。smoke 分别在正常、禁止本地恢复存储、空间不足条件通过。旧建议脚本的五次主动分析对应五次流。
-- 退出并重启宿主后，真实存储 RPC 比较完整 Agent 批次/解决状态、旧建议批次/状态、草稿 revision/contentDigest 一致。另在实际 0.2.1 安装包保存草图与旧建议，再升级到 0.3.0：两者完整记录不变，新 Agent 域可用且为空。复现脚本是 browser-persistence.mjs，不依赖只在内存或 JSON 往返中恢复。
+- 退出并重启宿主后，真实存储 RPC 比较完整 Agent 批次/解决状态、旧建议批次/状态、草稿 revision/contentDigest 一致。另在实际 0.2.1 安装包保存草图与旧建议，再升级到 0.3.0：两者完整记录不变，新 Agent 域可用且为空。复现脚本是 tests/browser/persistence.mjs，不依赖只在内存或 JSON 往返中恢复。
 - 0.2.1 与最终 0.3.0 代码各三轮固定条件性能对照完成；[原始数据与表](benchmarks/agent-summary.md) 保留增大项和波动范围，没有虚构提速/Token 节省比例。测量条件、内存局限及复现命令见 Agent 协作说明。
 - 最终代码 tgz 安装到新的 DSH_HOME/XDG 均隔离的 Web profile：406 个 lib 文件、270 个许可证文件及 27 个文档/资源逐字节匹配，README/REUSE 相同，package.json 语义及版本 0.3.0 相同（pnpm 打包会调整键序）。再次完整运行 agent/native/comments/smoke 与禁止存储/空间不足回归通过，并重启核对存储。退出宿主后移除插件，依赖、bundle 和安装目录清理通过；没有将此结果当作热卸载验收。
 

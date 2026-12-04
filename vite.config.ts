@@ -12,4 +12,15 @@ export default defineConfig({root:'src/editor',base:'./',publicDir:false,plugins
   const patched=code.slice(0,start)+'new URL("/sketch-reference-assets/",window.location.origin).href'+code.slice(end+tail.length);
   return {code:patched,map:null};
  }
-}],build:{outDir:'../../lib/editor',emptyOutDir:true,target:'es2022',sourcemap:false,cssCodeSplit:false}});
+},{
+ // The embedded editor selects zh-CN. Keep it and Excalidraw's English fallback.
+ // Add new locales here when the editor gains another language setting.
+ name:'sketch-editor-locales',
+ apply:'build',
+ resolveDynamicImport(specifier,importer){
+  if(typeof specifier!=='string'||!importer.replaceAll('\\','/').includes('/@excalidraw/excalidraw/dist/prod/'))return null;
+  const locale=/^\.\/locales\/([a-z]{2,3}(?:-[A-Z]{2,3})?)-[A-Z0-9]+\.js$/.exec(specifier)?.[1];
+  return locale&&locale!=='zh-CN'&&locale!=='en'?'\0sketch-unused-editor-locale':null;
+ },
+ load(id){if(id==='\0sketch-unused-editor-locale')return 'export {}';}
+}],build:{outDir:'../../lib/editor',emptyOutDir:true,target:'es2022',sourcemap:false}});

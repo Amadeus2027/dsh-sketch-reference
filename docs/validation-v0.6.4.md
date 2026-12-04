@@ -59,7 +59,7 @@ alpha.2 专项通过原生 Agent 调用官方 `working_directory` 工具进入�
 
 测试期间没有导入替代草图或改写存储键。选区重点原本就是宿主内存状态，重启后重新设置；跨刷新撤销历史与宿主跨会话待发 PNG 恢复仍没有新增承诺。此结果不是 DSH 任意宿主日志／设置降级兼容保证。
 
-`browser-dsh-compatibility.mjs` 的 seed／verify 模式可复验；directory 模式检查 alpha.2。脚本在任何分析前要求专用夹具的 scripted 标记，拒绝普通真实模型 profile；原始 browser-state（含本地测试登录状态）、日志与快照不提交。
+`tests/browser/dsh-compatibility.mjs` 的 seed／verify 模式可复验；directory 模式检查 alpha.2。脚本在任何分析前要求专用夹具的 scripted 标记，拒绝普通真实模型 profile；原始 browser-state（含本地测试登录状态）、日志与快照不提交。
 
 ## 本轮发现的测试问题与处理
 

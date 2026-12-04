@@ -8,7 +8,7 @@
 
 ## 安装后浏览器回归
 
-通过 DSH 官方插件 CLI 安装独立包，在无凭据的隔离宿主中执行 `tests/browser-comment-polish.mjs` 和 `tests/browser-agent.mjs`。模型为明确标识的固定响应测试设施，实际使用 DSH 原生聊天、工具循环、附件、Excalidraw 和插件；不是对真实模型质量的重新评测。
+通过 DSH 官方插件 CLI 安装独立包，在无凭据的隔离宿主中执行 `tests/browser/comment-polish.mjs` 和 `tests/browser/agent.mjs`。模型为明确标识的固定响应测试设施，实际使用 DSH 原生聊天、工具循环、附件、Excalidraw 和插件；不是对真实模型质量的重新评测。
 
 - PC 1280×720、1920×1080；深浅主题实时切换。
 - 顶部隐藏标记按钮靠右；同步批注位于底部更多菜单，正常同步显示反馈，不新增模型调用、场景保存或 PNG 导出。

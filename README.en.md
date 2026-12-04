@@ -4,7 +4,7 @@
 
 ### Sketch it. Let DSH help.
 
-[![Release](https://img.shields.io/github/v/release/Amadeus2027/dsh-sketch-reference?label=release&color=4176e6)](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) [![CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) [![DSH](https://img.shields.io/badge/DSH-alpha.1_%7C_alpha.2-536DFE)](docs/dsh-compatibility.md) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Amadeus2027/dsh-sketch-reference?label=release&color=4176e6)](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) [![CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) [![DSH Web main](https://img.shields.io/badge/DSH%20Web%20main-0.2.2--rc.5%20%7C%200.2.3--alpha.2-536DFE)](#quick-start) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [**Install**](#quick-start) · [**Usage**](docs/usage.md) · [**Release notes**](docs/release-v0.7.0.md) · [**中文**](README.md)
 
@@ -39,11 +39,12 @@ More cases: [Web/UI and a five-page PPTX](docs/release-readiness-v0.6.0.md#b-真
 
 ## Quick start
 
-For DSH **0.2.2-rc.5 / 0.2.3-alpha.2**, use source or a CI package containing the [current compatibility changes](docs/maintenance-current-dsh-20261126.md). The v0.7.0 Release downloads below do not include them yet.
+- **Release v0.7.0** supports DSH Web `0.2.1-alpha.1` and `0.2.1-alpha.2`. Use the install command below.
+- For **DSH Web `0.2.2-rc.5` or `0.2.3-alpha.2`**, use a [main-branch CI package](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml?query=branch%3Amain) or follow the main-branch source ZIP instructions below. [Compatibility checks](docs/dsh-compatibility.md)
 
-Install **DSH Web `0.2.1-alpha.1` or `0.2.1-alpha.2`** first, with pnpm available. No separate Excalidraw installation or extra AI key configuration is needed. Before upgrading, wait for saves, export a backup and exit the running DSH host.
+Install the matching DSH Web version and make pnpm available. Excalidraw ships with the plugin. Before upgrading, save your sketches, export a backup and exit DSH.
 
-Install **[v0.7.0](https://github.com/Amadeus2027/dsh-sketch-reference/releases/tag/v0.7.0)** through the official plugin manager:
+Install **[Release v0.7.0](https://github.com/Amadeus2027/dsh-sketch-reference/releases/tag/v0.7.0)** through the official plugin manager.
 
 ```sh
 dsh plugin --profile web add https://github.com/Amadeus2027/dsh-sketch-reference/releases/download/v0.7.0/dsh-sketch-reference-0.7.0.tgz
@@ -79,7 +80,7 @@ Download the [tagged v0.7.0 source ZIP](https://github.com/Amadeus2027/dsh-sketc
 pnpm install --frozen-lockfile
 pnpm run bundle
 # Save and exit DSH; replace the path with your extracted directory
-dsh plugin --profile web add "/absolute/path/dsh-sketch-reference-0.7.0"
+dsh plugin --profile web add "/absolute/path/to/extracted-source"
 dsh web
 ```
 

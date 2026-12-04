@@ -27,7 +27,7 @@ TypeScript、25 文件／233 项单测、完整构建、发行完整性检查、
 
 ### 同脚本性能对照
 
-Linux、Node 24.19.0、pnpm 11.19.0、Chromium 151，1440×960。生产构建、真实 Excalidraw／React Flow／HTTP，服务端为隔离内存 KV。先运行原基线脚本；修复完成后用 **基线原版 `tests/browser-graph.mjs`** 再运行一次，保持相同场景、视口与手势，避免新增的缓存／连续拖动测试改变测量前置条件。两次采样均未并行构建或运行其他浏览器回归。
+Linux、Node 24.19.0、pnpm 11.19.0、Chromium 151，1440×960。生产构建、真实 Excalidraw／React Flow／HTTP，服务端为隔离内存 KV。先运行原基线脚本；修复完成后用 **基线原版 `tests/browser/graph.mjs`** 再运行一次，保持相同场景、视口与手势，避免新增的缓存／连续拖动测试改变测量前置条件。两次采样均未并行构建或运行其他浏览器回归。
 
 | 100 节点／300 连线、800ms 延迟保存 | 基线 | 修复版 |
 | --- | ---: | ---: |
@@ -75,7 +75,7 @@ pnpm run test:browser
 DSH_GRAPH_VERIFY=restart pnpm run test:browser:graph-stability
 ```
 
-同脚本对照使用 `9221644` 的原版 `tests/browser-graph.mjs`：在基线和修复版构建后分别执行，将结果另存，勿以扩展回归的结果混充该对照。
+同脚本对照使用 `9221644` 的原版 `tests/browser/graph.mjs`：在基线和修复版构建后分别执行，将结果另存，勿以扩展回归的结果混充该对照。
 
 ## 测试中发现的问题
 

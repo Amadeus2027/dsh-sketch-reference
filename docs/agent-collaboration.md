@@ -48,8 +48,8 @@
 | src/host/agent-events.ts、service.ts | 同源认证通知、可选工具服务、独立存储域和资源释放 |
 | src/host/comment-repository.ts | 原仓库泛型化，复用状态 CAS/幂等与批次替换比较 |
 | src/editor/agent-comments.ts、App.tsx、comments.tsx | 单连接同步、旧建议共存、共享列表/覆盖层、同锚点编号错开 |
-| tests/agent*.test.ts、browser-agent.mjs、browser-persistence.mjs | 协议、资源、原生 Agent 循环、重启和升级回归 |
-| tests/fixtures、browser-comments.mjs、browser-performance.mjs、summarize-performance.mjs | 隔离模型适配器、React 测试检查修正、性能采样与统计 |
+| tests/unit/agent*.test.ts、tests/browser/agent.mjs、tests/browser/persistence.mjs | 协议、资源、原生 Agent 循环、重启和升级回归 |
+| tests/fixtures、tests/browser/comments.mjs、tests/browser/performance.mjs、summarize-performance.mjs | 隔离模型适配器、React 测试检查修正、性能采样与统计 |
 | package.json、pnpm-lock.yaml、README.md、REUSE.md、docs | 0.3.0 元数据、同版本官方工具包、来源与交付证据 |
 
 ## 视觉输入和权限边界
@@ -76,7 +76,7 @@ raw JSON 同时保存浏览器 renderer 的 JS heap：三轮打开前/五次重�
 
 [原生工具测量](benchmarks/agent-tools.json) 来自 2 元素（矩形/自由手绘）、脚本模型的一次标注、一轮只读问答、失败与取消场景：实际 2 次 sketch_read / 1 次 sketch_annotate，插件执行耗时分别约 4.24ms、4.37ms、5.64ms；返回 JSON 713B、1437B、192B。只读第二次命中缓存；均不是整轮 Agent 延迟。原生流共 7 次（含多步工具返回、失败和取消），独立 advice 调用只有用户额外点击的 1 次。样本很小，未测复杂工具吞吐；inputTokens=null，未填虚构 usage。
 
-复现：为两个安装包分别启动隔离 profile（仅 browse-picker 与 mock-model 覆盖层），运行 `DSH_PERF_LABEL=agent-baseline-1 DSH_PERF_CLIENT=<已安装客户端文件> pnpm run test:performance`，同理 baseline-2/3 和 agent-final-1/2/3。然后运行 `DSH_PERF_BASELINE=agent-baseline DSH_PERF_OPTIMIZED=agent-final DSH_PERF_VERSIONS=0.2.1,0.3.0 DSH_PERF_SUMMARY=agent-summary.md node tests/summarize-performance.mjs`。带 token 的 DSH_SMOKE_URL 只通过环境传入，不提交。
+复现：为两个安装包分别启动隔离 profile（仅 browse-picker 与 mock-model 覆盖层），运行 `DSH_PERF_LABEL=agent-baseline-1 DSH_PERF_CLIENT=<已安装客户端文件> pnpm run test:performance`，同理 baseline-2/3 和 agent-final-1/2/3。然后运行 `DSH_PERF_BASELINE=agent-baseline DSH_PERF_OPTIMIZED=agent-final DSH_PERF_VERSIONS=0.2.1,0.3.0 DSH_PERF_SUMMARY=agent-summary.md node tests/tools/summarize-performance.mjs`。带 token 的 DSH_SMOKE_URL 只通过环境传入，不提交。
 
 阶段性暂停没有修改 P0 范围、丢弃代码或绕过验收。恢复后完成了安装包回归与最终检查；交付包的代码和版本元数据统一为 v0.3.0。后续 v0.3.1 修改提议、v0.3.2 选区协作继续按原阶段规划，不能把当前读取/批注能力描述成已经支持画板修改。
 

@@ -44,7 +44,7 @@
 
 先等待初始保存，再分别按 50 个 requestAnimationFrame 做平移/版本递增的真实元素更新，等待最新快照保存，并从服务端核对最后一次编辑。PNG 导出三次、关闭重开五次。首开从点击到 API 就绪且经过两帧；重开到恢复元素且经过一帧。PNG 包括按钮动作与浏览器 download 事件；保存为 POST 请求到 HTTP 响应的往返，**不包括** 80ms 合并与 800ms 自动保存 debounce。
 
-浏览器接收的客户端响应必须包含安装包 lib/client.js 的完整代码；打开前编辑器请求必须为零；最终编辑和零模型请求均断言。原始结果见 [benchmarks](benchmarks/)，汇总由 `tests/summarize-performance.mjs` 生成。
+浏览器接收的客户端响应必须包含安装包 lib/client.js 的完整代码；打开前编辑器请求必须为零；最终编辑和零模型请求均断言。原始结果见 [benchmarks](benchmarks/)，汇总由 `tests/tools/summarize-performance.mjs` 生成。
 
 | 指标（耗时为中位数及范围） | 0.2.0 | 0.2.1 |
 | --- | --- | --- |
