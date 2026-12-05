@@ -15,7 +15,7 @@ export function useWebPreview(owner: Owner, files: WebFiles, initialPath: string
  const pendingChange = useRef(false);
  const firstPath = useRef(initialPath);
 
- const read = useCallback(async (path: string, verified?: OnVerified) => {
+ const run = useCallback(async (operation: (signal: AbortSignal) => Promise<void>, fallback: string) => {
   if (flight.current) return;
   const controller = new AbortController();
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]);
@@ -23,23 +23,27 @@ export function useWebPreview(owner: Owner, files: WebFiles, initialPath: string
   setBusy(true);
   setError('');
   try {
-   const next = await loadWebDocument(owner, path, files, signal);
-   signal.throwIfAborted();
-   setPage(previous => {
-    if (!previous || previous.revision !== next.revision) return next;
-    const changed = [...next.stamps].some(([file, stamp]) => previous.stamps.get(file) !== stamp);
-    return changed ? next : previous;
-   });
-   await verified?.(next, signal);
+   await operation(signal);
   } catch (e) {
-   if (!controller.signal.aborted) setError(e instanceof Error ? e.message : '网页预览失败');
+   if (!controller.signal.aborted) setError(e instanceof Error ? e.message : fallback);
   } finally {
    if (flight.current === controller) {
     flight.current = null;
     setBusy(false);
    }
   }
- }, [owner, files]);
+ }, []);
+
+ const read = useCallback((path: string, verified?: OnVerified) => run(async signal => {
+  const next = await loadWebDocument(owner, path, files, signal);
+  signal.throwIfAborted();
+  setPage(previous => {
+   if (!previous || previous.revision !== next.revision) return next;
+   const changed = [...next.stamps].some(([file, stamp]) => previous.stamps.get(file) !== stamp);
+   return changed ? next : previous;
+  });
+  await verified?.(next, signal);
+ }, '网页预览失败'), [owner, files, run]);
 
  useEffect(() => {
   if (firstPath.current) void read(firstPath.current);
@@ -68,5 +72,5 @@ export function useWebPreview(owner: Owner, files: WebFiles, initialPath: string
   void read(page.path);
  }, [busy, page, read]);
 
- return {page, busy, error, setError, read};
+ return {page, busy, error, setError, read, run};
 }

@@ -2,7 +2,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {ownerKey,type Owner} from '../core/contracts.ts';
 import {WebRegionSelector,type Region} from './WebRegionSelector.tsx';
 import {useWebPreview} from './use-web-preview.ts';
-import {restoreWebDraft,selectedRegion,targetAt,reviewInstruction} from './web-annotation.ts';
+import {restoreWebDraft,selectedRegion,targetAt,reviewInstruction,webCreationInstruction} from './web-annotation.ts';
 import type {WebFiles} from './web-files.ts';
 import css,{mountStyles} from './WebReview.module.css';
 
@@ -11,7 +11,7 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
  const [draft,setDraft]=useState(()=>restoreWebDraft(key));
  // Persist only successfully opened paths. Typing or a failed read leaves the current draft intact.
  const [pathInput,setPathInput]=useState(draft.path);
- const {page,busy,error,setError,read:load}=useWebPreview(owner,read,draft.path);
+ const {page,busy,error,setError,read:load,run}=useWebPreview(owner,read,draft.path);
  const editingPath=!!page&&pathInput!==page.path;
  const [marking,setMarking]=useState(false);
  const [loadedRevision,setLoadedRevision]=useState<string>();
@@ -30,6 +30,7 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
  });
  const cancelPath=()=>{if(page){setPathInput(page.path);setError('');}};
  const submit=()=>load(draft.path,(next,signal)=>onInsert(reviewInstruction(draft,next,frame.current),signal));
+ const stageCreation=()=>run(signal=>onInsert(webCreationInstruction(owner.nodeId),signal),'无法加入聊天');
  useEffect(()=>{
   const element=frame.current,win=element?.contentWindow;
   if(!loaded||!page||!element||!win)return;
@@ -83,7 +84,13 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
    <button disabled={busy||!pathInput.trim()}>{busy?'读取中…':page?.path===pathInput?'刷新网页':'打开网页'}</button>
   </form>
   <div className={css.webViewport}>{page&&<iframe key={page.revision} ref={frame} sandbox="allow-same-origin" referrerPolicy="no-referrer" title="网页排版预览" srcDoc={page.html} onLoad={previewLoaded}/>}
-   {!page&&<div className={css.empty} role="status">{busy?'正在载入网页…':error||'输入当前工作区的 HTML 文件路径'}</div>}
+   {!page&&<div className={css.empty}>
+    <div className={css.emptyContent}>
+     <p role="status">{busy?'正在处理…':error||'输入当前工作区的 HTML 文件路径'}</p>
+     <p>还没有 HTML 文件？个性化页面的设计也可另存为工作区 HTML 后打开。</p>
+     <button type="button" disabled={busy} onClick={()=>void stageCreation()}>将生成指令加入聊天</button>
+    </div>
+   </div>}
    {marking&&<WebRegionSelector saved={saved} disabled={busy} onSelect={select}/>}
   </div>
   {page&&<footer>

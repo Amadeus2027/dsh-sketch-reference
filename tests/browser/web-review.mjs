@@ -17,9 +17,22 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'
 try{
  const page=await browser.newPage({viewport:{width:1500,height:900}});await prepareHost(page,process.env.DSH_SMOKE_URL);const first=await hostContext(page,'create',workspace);
  const input=page.locator('[contenteditable=true]');await input.fill('已有任务文字');
+ let adviceRequests=0,sessionPosts=0;
+ page.on('request',request=>{
+  if(new URL(request.url()).pathname.endsWith('/advice/generate'))adviceRequests++;
+  if(request.url().includes('/sessions/')&&request.method()==='POST')sessionPosts++;
+ });
  const open=async()=>{await page.getByRole('button',{name:'打开手绘参考板',exact:true}).click();const board=await editorFrame(page);await board.getByRole('button',{name:'网页批注',exact:true}).click();await page.getByLabel('工作区 HTML 路径').waitFor();};
  await open();
  const pathname=page.getByLabel('工作区 HTML 路径'),review=page.getByRole('region',{name:'网页批注'});
+ await page.setViewportSize({width:390,height:844});
+ await expect.poll(()=>review.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ const beforeCreation=sessionPosts;
+ await review.getByRole('button',{name:'将生成指令加入聊天'}).click();
+ await expect(page.locator('iframe[title="手绘参考板"]')).toHaveCount(0);
+ for(const expected of ['已有任务文字','当前会话的根草图','工作区文件工具','静态 HTML','工作区相对路径'])await expect(input).toContainText(expected);
+ assert.equal(sessionPosts,beforeCreation);assert.equal(adviceRequests,0);
+ await input.fill('已有任务文字');await page.setViewportSize({width:1500,height:900});await open();
  await pathname.fill(path);await review.getByRole('button',{name:'打开网页'}).click();
  const preview=page.frameLocator('iframe[title="网页排版预览"]'),button=preview.locator('#search');
  await expect(button).toHaveText('搜索');await expect(button).toHaveCSS('background-color','rgb(64, 100, 160)');
@@ -66,7 +79,10 @@ try{
  await expect(review.getByLabel('修改意见')).toBeFocused();await review.getByLabel('修改意见').press('Enter');
  await expect(page.locator('iframe[title="手绘参考板"]')).toHaveCount(0);
  const text=await input.innerText();for(const expected of ['已有任务文字',path,'search','查找商品','将搜索按钮移到右侧','SHA-256'])assert(text.includes(expected),expected);
- await page.setViewportSize({width:1500,height:900});await open();await expect(button).toHaveText('查找商品');await expect(review.getByLabel('修改意见')).toHaveValue('将搜索按钮移到右侧');
+ // Stand in for the Agent's file write, then verify the original path opens the updated revision.
+ await writeFile(file,html('查找全部商品'));
+ await page.setViewportSize({width:1500,height:900});await open();await expect(button).toHaveText('查找全部商品');await expect(review.getByLabel('修改意见')).toHaveValue('将搜索按钮移到右侧');
+ await expect(submit).toBeDisabled();
  await mkdir(out,{recursive:true});await page.screenshot({path:join(out,'web-review.png')});
  await review.getByRole('button',{name:'返回草图'}).click();
  const board=await editorFrame(page);await board.getByRole('button',{name:'返回聊天 ×'}).click();
@@ -75,9 +91,9 @@ try{
  await expect(pathname).toHaveValue('');await expect(review.getByRole('button',{name:'打开网页'})).toBeDisabled();
  // Load the same file for this session before checking its independent feedback draft.
  await pathname.fill(path);await review.getByRole('button',{name:'打开网页'}).click();
- await expect(button).toHaveText('查找商品');await expect(review.getByLabel('修改意见')).toHaveValue('');
+ await expect(button).toHaveText('查找全部商品');await expect(review.getByLabel('修改意见')).toHaveValue('');
  await expect.poll(getScroll).toBe(0);
  await expect(submit).toBeDisabled();
  await hostContext(page,'open',first);await expect(input).toContainText('将搜索按钮移到右侧');
- console.log('PASS: workspace HTML/CSS, static isolation, circle selection, stale rejection, preserved note, native unsent draft and session reopen. No model call.');
+ console.log('PASS: workspace HTML creation prompt and annotation staged in native draft without sending, constrained preview, stale rejection, preserved note, edited file reopen and session isolation. Fixture file writes, no model call.');
 }finally{await browser.close();}
