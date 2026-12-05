@@ -4,9 +4,9 @@
 
 ### Sketch it. Let DSH help.
 
-[![Release](https://img.shields.io/github/v/release/Amadeus2027/dsh-sketch-reference?label=release&color=4176e6)](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) [![CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) [![DSH Web main](https://img.shields.io/badge/DSH%20Web%20main-0.2.2--rc.5%20%7C%200.2.3--alpha.2-536DFE)](#quick-start) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Amadeus2027/dsh-sketch-reference?label=release&color=4176e6)](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) [![CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) [![DSH Web v0.7.1](https://img.shields.io/badge/DSH%20Web%200.7.1-0.2.2--rc.5%20%7C%200.2.3--alpha.2-536DFE)](#quick-start) [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[**Install**](#quick-start) · [**Usage**](docs/usage.md) · [**Release notes**](docs/release-v0.7.0.md) · [**中文**](README.md)
+[**Install**](#quick-start) · [**Usage**](docs/usage.md) · [**Release notes**](docs/release-v0.7.1.md) · [**中文**](README.md)
 
 </div>
 
@@ -24,7 +24,7 @@
 | **Make slides** | Sketch each page’s regions → request editable slides → revise a specific page |
 | **Discuss a detail** | Select shapes or open an anchored comment → ask a follow-up → preview and approve canvas edits |
 
-**Keep drawing and discussion connected.** The Agent reads a session’s sketch summary, then fetches element details or a PNG as needed. Root sketch edits require preview and approval. Main-branch builds can also propose fill and stroke changes on supported standalone shapes, and font size changes on auto-sized standalone text. Adjust locked, grouped and bound elements on the canvas.
+**Keep drawing and discussion connected.** The Agent reads a session’s sketch summary, then fetches element details or a PNG as needed. Root sketch edits require preview and approval. v0.7.1 can also propose fill and stroke changes on supported standalone shapes, and font size changes on auto-sized standalone text. Adjust locked, grouped and bound elements on the canvas.
 
 <details>
 <summary><strong>Real example: four sketches → an e-commerce website</strong></summary>
@@ -39,15 +39,17 @@ More cases: [Web/UI and a five-page PPTX](docs/release-readiness-v0.6.0.md#b-真
 
 ## Quick start
 
-- **Release v0.7.0** supports DSH Web `0.2.1-alpha.1` and `0.2.1-alpha.2`. Use the install command below.
-- For **DSH Web `0.2.2-rc.5` or `0.2.3-alpha.2`**, use a [main-branch CI package](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml?query=branch%3Amain) or follow the main-branch source ZIP instructions below. [Compatibility checks](docs/dsh-compatibility.md)
+| Plugin version | DSH Web |
+| --- | --- |
+| v0.7.1 | `0.2.1-alpha.1`, `0.2.1-alpha.2`, `0.2.2-rc.5`, `0.2.3-alpha.2` |
+| v0.7.0 | `0.2.1-alpha.1`, `0.2.1-alpha.2` |
 
-Install the matching DSH Web version and make pnpm available. Excalidraw ships with the plugin. Before upgrading, save your sketches, export a backup and exit DSH.
+Install a matching DSH Web version and make pnpm available. Download the matching TGZ from [GitHub Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest). Before publication, use the candidate from [a successful CI run for the matching commit](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml). Before upgrading, save and back up your sketches, then exit DSH. [Validation scope](docs/release-checklist-v0.7.1.md)
 
-Install **[Release v0.7.0](https://github.com/Amadeus2027/dsh-sketch-reference/releases/tag/v0.7.0)** through the official plugin manager.
+DSH Web `0.2.3-alpha.3` is outside the release compatibility range.
 
 ```sh
-dsh plugin --profile web add https://github.com/Amadeus2027/dsh-sketch-reference/releases/download/v0.7.0/dsh-sketch-reference-0.7.0.tgz
+dsh plugin --profile web add "/absolute/path/dsh-sketch-reference-0.7.1.tgz"
 dsh web
 ```
 
@@ -60,10 +62,10 @@ dsh web
 <details>
 <summary>Download a TGZ / installable ZIP and add it locally</summary>
 
-Get the `.tgz` and `SHA256SUMS.txt` from [Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest). The [installable ZIP](https://github.com/Amadeus2027/dsh-sketch-reference/releases/download/v0.7.0/dsh-sketch-reference-0.7.0-installable.zip) contains the same package and its checksum file. Verify them, then run:
+Get the `.tgz` and `SHA256SUMS.txt` from [Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest). The installable ZIP for that version contains the same package and its checksum file. Verify them, then run:
 
 ```sh
-dsh plugin --profile web add /absolute/path/dsh-sketch-reference-0.7.0.tgz
+dsh plugin --profile web add "/absolute/path/to/extracted-package.tgz"
 dsh web
 ```
 
@@ -74,7 +76,7 @@ The `dsh-sketch-reference-installable` artifact in [successful CI runs](https://
 <details>
 <summary>Extract a source ZIP, build and add the project directory</summary>
 
-Download the [tagged v0.7.0 source ZIP](https://github.com/Amadeus2027/dsh-sketch-reference/archive/refs/tags/v0.7.0.zip), or use [Code → Download ZIP](https://github.com/Amadeus2027/dsh-sketch-reference/archive/refs/heads/main.zip) for the latest main branch. Extract and open the directory containing `package.json`:
+Download the Source code ZIP for the matching version from [Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases), or use [Code → Download ZIP](https://github.com/Amadeus2027/dsh-sketch-reference/archive/refs/heads/main.zip) for the latest main branch. Extract and open the directory containing `package.json`:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -100,12 +102,12 @@ No TGZ packing is required. DSH links this directory: keep it, including `lib` a
 <details>
 <summary>Compatibility, data and current boundaries</summary>
 
-- A community plugin for the two DSH Web versions above. Other hosts, mobile clients and all plugin combinations are not claimed compatible. Image reads require visual input support; drawing, saving and exports work independently. The plugin UI is Chinese.
+- A community plugin for the DSH Web versions listed above. Other hosts, mobile clients and all plugin combinations are not claimed compatible. Image reads require visual input support; drawing, saving and exports work independently. The plugin UI is Chinese.
 - Up to 100 nodes / 300 edges; full graphs still drop frames. Graph-wide undo, search, complex bound-element edits and undo across refreshes are unavailable. Comments, edit proposals and native attachment sending currently target the root sketch.
 - Drafts and images live in local DSH storage; data read by a model goes to the configured provider. Historical attachments are not automatically reclaimed. Export backups before upgrades or removal. Models may misread sketches or return invalid parameters; uncertain anchors fall back to text.
 - The plugin provides editable references and collaboration tools. Webpages and slides are built by DSH Agent and its workspace tools. Focus does not constrain other host tools or erase chat history.
 
-[Version validation](docs/validation-v0.7.0.md) · [Performance and limitations](docs/review-graph-performance-20261017.md) · [Host compatibility](docs/dsh-compatibility.md). Formal-package Linux regressions and historical Windows / real-model cases retain their own evidence; they do not establish complete cross-platform acceptance.
+[v0.7.1 validation](docs/release-checklist-v0.7.1.md) · [v0.7.0 validation](docs/validation-v0.7.0.md) · [Performance and limitations](docs/review-graph-performance-20261017.md) · [Host compatibility](docs/dsh-compatibility.md). Formal-package Linux regressions and historical Windows / real-model cases retain their own evidence; they do not establish complete cross-platform acceptance.
 
 </details>
 

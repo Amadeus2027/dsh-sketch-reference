@@ -1,9 +1,9 @@
 // Fixed-version DSH/React test inspection. Production exposes no test globals.
-export async function prepareHost(page,url){
+export async function prepareHost(page,url,{expectSketch=true}={}){
  await page.goto(url);
  for(let i=0;i<5;i++){
   await page.waitForTimeout(300);
-  for(const name of ['Continue','Configure later']){const b=page.getByRole('button',{name,exact:true});if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false))await b.click({timeout:2000}).catch(async error=>{if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false))throw error;});}
+  for(const name of [/^(Continue|继续)$/,/^(Configure later|稍后配置)$/]){const b=page.getByRole('button',{name});if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false))await b.click({timeout:2000}).catch(async error=>{if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false))throw error;});}
   // Current hosts use a dismissible account dialog instead of Configure later.
   if(await page.getByText('Get started',{exact:true}).isVisible().catch(()=>false)){
    const close=page.getByRole('button',{name:'Close',exact:true});if(await close.isVisible())await close.click();
@@ -14,7 +14,7 @@ export async function prepareHost(page,url){
   await choose.click();const existing=page.getByRole('menuitem',{name:'dsh-sketch-reference',exact:true});await existing.waitFor({state:'visible',timeout:1000}).catch(()=>{});
   if(await existing.isVisible())await existing.click();else{await page.getByRole('button',{name:'Edit path',exact:true}).click();const path=page.getByRole('textbox',{name:'Edit path',exact:true});await path.fill(process.cwd());await path.press('Enter');await page.getByRole('button',{name:'Open',exact:true}).click();}
  }
- await page.getByRole('button',{name:'打开手绘参考板'}).waitFor();
+ if(expectSketch)await page.getByRole('button',{name:'打开手绘参考板'}).waitFor();
 }
 export async function hostContext(page,operation,arg){
  return page.evaluate(async({operation,arg})=>{

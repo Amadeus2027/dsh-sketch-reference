@@ -1,15 +1,15 @@
 # 安装与发行
 
-当前源码新增 DSH Web `0.2.2-rc.5` / `0.2.3-alpha.2` 适配，见[本轮验证](maintenance-current-dsh-20261126.md)。正式 Latest 仍为旧版 v0.7.0；新宿主需使用包含本次改动的源码或成功 CI 包，不能用旧 Release 代替。构建当前源码使用 Node 24.22.3 或满足所选 DSH 引擎要求的更新版本；无需升级 Excalidraw。
+v0.7.1 面向 DSH Web `0.2.1-alpha.1`、`0.2.1-alpha.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.2`。原 v0.7.0 正式包适用前两版。新版发布前，可从对应提交的成功 CI 获取安装候选包。使用源码方式时，安装满足项目和宿主要求的 Node 与 pnpm。[具体回归范围](release-checklist-v0.7.1.md)
 
 ## 预构建包安装
 
 插件编辑器、React 绘图运行代码、Excalidraw 和九个字体族都在预构建 tgz 里。**不要单独安装 Excalidraw，也不用克隆仓库或运行构建。** 仅宿主 Zod 依赖由 DSH 官方插件管理器按声明解析安装；不增加模型服务或独立密钥。
 
-使用 DSH Web `0.2.1-alpha.1` / `0.2.1-alpha.2` 和可用的官方插件管理器。已保存并退出宿主后：
+使用与安装包匹配的 DSH Web。保存并退出宿主后，运行以下命令。
 
 ```sh
-dsh plugin --profile web add /绝对路径/dsh-sketch-reference-0.7.0.tgz
+dsh plugin --profile web add "/绝对路径/dsh-sketch-reference-0.7.1.tgz"
 dsh web
 ```
 
@@ -19,14 +19,14 @@ DSH npm CLI 两个固定版本本身会调用 pnpm。仅有 Node 和 CLI、PATH 
 
 ## 来源与校验
 
-- **发行 ZIP**：在 [v0.7.0 Release](https://github.com/Amadeus2027/dsh-sketch-reference/releases/tag/v0.7.0) 下载 `dsh-sketch-reference-0.7.0-installable.zip`，解压得到 `.tgz` 和清单，安装步骤相同。
+- **发行 ZIP**。在 [GitHub Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases) 下载对应版本的 `-installable.zip`，解压得到 `.tgz` 和清单。
 - **CI ZIP 方式保留**：在对应版本提交或 PR 的成功 CI 页面，下载 Artifacts 下的 `dsh-sketch-reference-installable` ZIP。解压后得到 `.tgz` 和同次构建的 `SHA256SUMS.txt`，再按上方命令安装 `.tgz`。这是预构建包，无需构建源码或另装 Excalidraw；下载 CI artifact 通常需要登录 GitHub，过期产物需选择仍有效的构建。
 - **正式发布直接下载**：从 GitHub Releases 下载版本化 `.tgz` 与同次构建的 `SHA256SUMS.txt`，使用相同安装命令。
 - **源码 ZIP 目录安装**：通过仓库 Code → Download ZIP 或 Release 的 Source code ZIP 下载源码。解压后安装依赖并构建，再直接将项目目录加入 DSH，步骤见下方。不需要先打成 `.tgz`。
 - 尚未正式发布时，不使用不存在的 npm 包名或 Release URL。
 - CI 和本地 pack 可能具有不同归档元数据，校验必须与实际下载来源的清单配对，不能拿另一包的 SHA256 套用。
 
-DSH 官方插件管理器也接收 tgz URL；v0.7.0 发行资产发布后可用：
+DSH 官方插件管理器也接收已公开的 tgz URL。以下示例安装历史发行版 v0.7.0。
 
 ```sh
 dsh plugin --profile web add https://github.com/Amadeus2027/dsh-sketch-reference/releases/download/v0.7.0/dsh-sketch-reference-0.7.0.tgz

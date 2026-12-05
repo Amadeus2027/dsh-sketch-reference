@@ -2,6 +2,7 @@
 import {chromium,expect} from '@playwright/test';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
+import {prepareHost} from '../fixtures/browser-session.mjs';
 const url=process.env.DSH_SMOKE_URL,out=process.env.DSH_TEST_OUTPUT??'test-results/installation';
 if(!url)throw Error('Dedicated authenticated profile URL required');
 const removed=process.env.DSH_INSTALL_MODE==='removed';
@@ -12,12 +13,7 @@ try{
  const errors=[];let analyses=0,sent=0;
  page.on('pageerror',error=>errors.push(error.message));
  page.on('request',request=>{if(request.url().endsWith('/advice/generate'))analyses++;if(request.url().includes('/sessions/')&&request.method()==='POST')sent++;});
- await page.goto(url);
- const welcome=page.getByRole('button',{name:/^(Continue|继续)$/});
- const later=page.getByRole('button',{name:/^(Configure later|稍后配置)$/});
- await welcome.waitFor({state:'visible',timeout:3000}).catch(()=>{});
- if(await welcome.isVisible()){await welcome.click();await later.waitFor({state:'visible',timeout:15000});}
- if(await later.isVisible())await later.click();
+ await prepareHost(page,url,{expectSketch:!removed});
  const entry=page.getByRole('button',{name:'打开手绘参考板'});
  if(removed){
   await page.locator('[contenteditable=true]').waitFor();await expect(entry).toHaveCount(0);

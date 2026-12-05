@@ -124,16 +124,23 @@ try{
  const iframeBox=await page.locator('iframe[title="手绘参考板"]').boundingBox(),px=iframeBox.x+(target.x+target.width/4+state.scrollX)*state.zoom+state.offsetLeft,py=iframeBox.y+(target.y+state.scrollY)*state.zoom+state.offsetTop;
  before=await position();await page.mouse.move(px,py);await page.mouse.down();await page.mouse.move(px+30,py+15,{steps:10});await page.mouse.up();await page.waitForTimeout(150);after=await position();approx(after.x-before.x,30);approx(after.y-before.y,15);
  approx((await snapshot()).elements.find(e=>e.id===targetId).x,target.x+30/state.zoom);
- await frame.getByText('批注已失效，请刷新',{exact:true}).first().waitFor();await openCommentMenu(frame);assert.equal(await frame.locator('.commentActions').getByRole('button',{name:'使用建议',exact:true}).isDisabled(),true);await frame.locator('.commentActions button:not(:disabled)').first().press('Escape');assert.equal(analysisCalls,1);
+ await frame.getByText('批注已失效，请刷新',{exact:true}).first().waitFor();
+ await card().getByRole('button',{name:'① 增加导航留白',exact:true}).click();await openCommentMenu(frame);assert.equal(await frame.locator('.commentActions').getByRole('button',{name:'使用建议',exact:true}).isDisabled(),true);await frame.locator('.commentActions button:not(:disabled)').first().press('Escape');assert.equal(analysisCalls,1);
  before=await position();
  await (await child()).evaluate(id=>{const api=window.__sketchEditor();api.updateScene({elements:api.getSceneElements().map(e=>e.id===id?{...e,width:e.width+40,version:e.version+1}:e),captureUpdate:'IMMEDIATELY'});},targetId);
  await page.waitForTimeout(150);after=await position();approx(after.x-before.x,40*state.zoom);await saved();
  await page.setViewportSize({width:1400,height:950});await page.waitForTimeout(200);state=await snapshot();target=state.elements.find(e=>e.id===targetId);after=await position();approx(after.x,(target.x+target.width+state.scrollX)*state.zoom+state.offsetLeft);approx(after.y,(target.y+state.scrollY)*state.zoom+state.offsetTop);
- await frame.locator('canvas.interactive').focus();await page.keyboard.press('Delete');await frame.getByText('对应图形已删除',{exact:true}).waitFor();assert.equal(await marker().getAttribute('data-kind'),'missing');assert.equal(analysisCalls,1);
- await page.keyboard.press('Control+z');await marker().waitFor();await saved();
+ await (await child()).evaluate(id=>{
+  const api=window.__sketchEditor();
+  api.setActiveTool({type:'selection'});
+  api.updateScene({appState:{selectedElementIds:{[id]:true}},captureUpdate:'NEVER'});
+ },targetId);
+ await (await child()).waitForFunction(id=>window.__sketchEditor().getAppState().selectedElementIds[id],targetId);
+ await frame.locator('.excalidraw').press('Delete');await frame.getByText('对应图形已删除',{exact:true}).waitFor();assert.equal(await marker().getAttribute('data-kind'),'missing');assert.equal(analysisCalls,1);
+ await frame.locator('.excalidraw').press('ControlOrMeta+z');await (await child()).waitForFunction(id=>window.__sketchEditor().getSceneElements().some(e=>e.id===id),targetId);await saved();
  await page.screenshot({path:'test-results/anchored-comments.png'});
  // Reloading also recomputes stale state, rather than re-enabling old instructions.
- await frame.getByRole('button',{name:'返回聊天 ×'}).click();await page.locator('iframe[title="手绘参考板"]').waitFor({state:'detached'});await page.getByRole('button',{name:'打开手绘参考板'}).click();frame=page.frameLocator('iframe[title="手绘参考板"]');await frame.getByRole('button',{name:'展开建议与批注',exact:true}).click();await frame.getByText('批注已失效，请刷新',{exact:true}).waitFor();
+ await frame.getByRole('button',{name:'返回聊天 ×'}).click();await page.locator('iframe[title="手绘参考板"]').waitFor({state:'detached'});await page.getByRole('button',{name:'打开手绘参考板'}).click();frame=page.frameLocator('iframe[title="手绘参考板"]');await frame.getByRole('button',{name:'展开建议与批注',exact:true}).click();await card().getByText('批注已失效，请刷新',{exact:true}).waitFor();
  const identity=(await load()).owner;
  assert.equal((await call('advice/get',{...identity,createdAt:'wrong-lifecycle'},null)).error.code,'SESSION_CHANGED');
  const oldBatch=(await load()).latestAdvice.id;
