@@ -1,6 +1,6 @@
 # 安装与发行
 
-v0.7.1 面向 DSH Web `0.2.1-alpha.1`、`0.2.1-alpha.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.2`。原 v0.7.0 正式包适用前两版。新版发布前，可从对应提交的成功 CI 获取安装候选包。使用源码方式时，安装满足项目和宿主要求的 Node 与 pnpm。[具体回归范围](release-checklist-v0.7.1.md)
+v0.7.1 面向 DSH Web `0.2.1-alpha.1`、`0.2.1-alpha.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.2`。原 v0.7.0 正式包适用前两版。使用源码方式时，安装满足项目和宿主要求的 Node 与 pnpm。[具体回归范围](release-checklist-v0.7.1.md)
 
 ## 预构建包安装
 
@@ -26,13 +26,11 @@ DSH npm CLI 两个固定版本本身会调用 pnpm。仅有 Node 和 CLI、PATH 
 - 尚未正式发布时，不使用不存在的 npm 包名或 Release URL。
 - CI 和本地 pack 可能具有不同归档元数据，校验必须与实际下载来源的清单配对，不能拿另一包的 SHA256 套用。
 
-DSH 官方插件管理器也接收已公开的 tgz URL。以下示例安装历史发行版 v0.7.0。
+DSH 官方插件管理器也接收已公开的 tgz URL。
 
 ```sh
-dsh plugin --profile web add https://github.com/Amadeus2027/dsh-sketch-reference/releases/download/v0.7.0/dsh-sketch-reference-0.7.0.tgz
+dsh plugin --profile web add https://github.com/Amadeus2027/dsh-sketch-reference/releases/download/v0.7.1/dsh-sketch-reference-0.7.1.tgz
 ```
-
-HTTP URL 依赖安装已在本地隔离服务器验证；这不是未发布 GitHub URL 的下载通过证明。安装过程中保留 pnpm 的输出；网络或兼容检查失败时不宣称已安装。
 
 ## 从源码 ZIP 目录直接安装
 

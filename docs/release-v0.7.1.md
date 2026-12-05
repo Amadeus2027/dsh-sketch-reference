@@ -20,4 +20,6 @@ dsh web
 
 ## 兼容范围
 
-发行候选面向 DSH Web `0.2.1-alpha.1`、`0.2.1-alpha.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.2`。`0.2.3-alpha.3` 暂无法通过官方安装校验。网页批注需要宿主提供工作区文件读取服务，预览支持静态 HTML、CSS 和本地位图。[候选验收](release-checklist-v0.7.1.md)
+支持 DSH Web `0.2.1-alpha.1`、`0.2.1-alpha.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.2`。`0.2.3-alpha.3` 暂无法通过官方安装校验。网页批注需要宿主提供工作区文件读取服务，预览支持静态 HTML、CSS 和本地位图。
+
+在 DSH Web `0.2.3-alpha.2` 和真实 DeepSeek V4.1-Flash 上，已跑通从草图生成工作区 HTML/CSS、圈选登录按钮、将修改意见带回聊天，再打开更新后网页的流程。[验收记录](release-checklist-v0.7.1.md)

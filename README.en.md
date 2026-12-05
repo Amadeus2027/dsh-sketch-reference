@@ -44,7 +44,7 @@ More cases: [Web/UI and a five-page PPTX](docs/release-readiness-v0.6.0.md#b-真
 | v0.7.1 | `0.2.1-alpha.1`, `0.2.1-alpha.2`, `0.2.2-rc.5`, `0.2.3-alpha.2` |
 | v0.7.0 | `0.2.1-alpha.1`, `0.2.1-alpha.2` |
 
-Install a matching DSH Web version and make pnpm available. Download the matching TGZ from [GitHub Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest). Before publication, use the candidate from [a successful CI run for the matching commit](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml). Before upgrading, save and back up your sketches, then exit DSH. [Validation scope](docs/release-checklist-v0.7.1.md)
+Install a matching DSH Web version and make pnpm available. Download the matching TGZ from GitHub. Before upgrading, save and back up your sketches, then exit DSH. [Release downloads](https://github.com/Amadeus2027/dsh-sketch-reference/releases) · [Validation scope](docs/release-checklist-v0.7.1.md)
 
 DSH Web `0.2.3-alpha.3` is outside the release compatibility range.
 

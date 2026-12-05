@@ -44,7 +44,7 @@ Windows DSH alpha.2 的真实 DeepSeek 对话读取 4 张草图及关联，生�
 | v0.7.1 | `0.2.1-alpha.1`、`0.2.1-alpha.2`、`0.2.2-rc.5`、`0.2.3-alpha.2` |
 | v0.7.0 | `0.2.1-alpha.1`、`0.2.1-alpha.2` |
 
-先安装表中的 DSH Web 并准备 pnpm。到 [GitHub Releases](https://github.com/Amadeus2027/dsh-sketch-reference/releases/latest) 下载对应版本的 TGZ。发行前可从 [对应提交的成功 CI](https://github.com/Amadeus2027/dsh-sketch-reference/actions/workflows/ci.yml) 下载候选包。升级前保存草图、导出备份并退出 DSH。[验收范围](docs/release-checklist-v0.7.1.md)
+先安装表中的 DSH Web 并准备 pnpm。从 GitHub 下载对应版本的 TGZ。升级前保存草图、导出备份并退出 DSH。[发行下载](https://github.com/Amadeus2027/dsh-sketch-reference/releases) · [验收范围](docs/release-checklist-v0.7.1.md)
 
 DSH Web `0.2.3-alpha.3` 暂不在发行兼容范围。
 
