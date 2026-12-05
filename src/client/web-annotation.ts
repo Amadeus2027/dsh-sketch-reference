@@ -9,6 +9,15 @@ const draftSchema=z.object({path:z.string().max(512),note:z.string().max(1500),m
 export function restoreWebDraft(key:string){
  try{return draftSchema.parse(JSON.parse(sessionStorage.getItem(key)??'null'));}catch{return {path:'',note:'',mark:null};}
 }
+
+export function webCreationInstruction(nodeId?: string) {
+ const sketch = nodeId ? '当前会话的草图节点（nodeId: '+nodeId+'）' : '当前会话的根草图';
+ return [
+  '请用 '+sketch+' 制作一份可在参考板中批注的网页。有现成设计方案时请沿用。',
+  '先看草图摘要，只有布局细节不足时再读取元素或参考图。请使用当前会话的工作区文件工具，产出含可见页面内容的静态 HTML，可以引用本地 CSS。保留现有文件，选择合适的新路径。',
+  '完成后请回复 HTML 的工作区相对路径（例如 pages/login.html），我会在「网页批注」中打开。',
+ ].join('\n');
+}
 /** Use the visible element bounds for a click, or keep the user's drawn area. */
 export function selectedRegion(doc: Document, gesture: Region): Region | null {
  if (gesture.w >= 4 && gesture.h >= 4) return gesture;
