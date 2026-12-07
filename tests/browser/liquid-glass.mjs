@@ -63,7 +63,14 @@ try{
    await editor.waitForFunction(value=>document.documentElement.dataset.theme===value,theme);
    if(name==='board'){
     await expect(editor.locator('.save')).toHaveText('已保存');
-    if(variant==='after')await expect(editor.locator('.canvas .excalidraw .App-toolbar').first()).toHaveAttribute('data-glass-tone',theme);
+    if(variant==='after'){
+     const toolbar=editor.locator('.canvas .excalidraw .App-toolbar').first();
+     await expect(toolbar).toHaveAttribute('data-glass-ready','');
+     await expect.poll(()=>toolbar.locator('canvas').evaluate((layer,theme)=>{
+      const rgba=layer.getContext('2d').getImageData(layer.width>>1,layer.height>>1,1,1).data;
+      return rgba[3]>100&&(theme==='dark'?rgba[0]<126:rgba[0]>155);
+     },theme)).toBe(true);
+    }
    }
    if(name==='web'&&variant==='after')await expect(locator.getByRole('button',{name:'圈选区域'})).toHaveAttribute('data-glass-tone',theme);
    await locator.screenshot({path:join(output,`${name}-${theme}.png`),animations:'disabled'});

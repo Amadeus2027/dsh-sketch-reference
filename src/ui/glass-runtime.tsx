@@ -54,10 +54,13 @@ export function mount(root:HTMLElement,lensClass:string,tintedClass:string) {
   if(!changed)return;
   renderer.render([...controls].map(([element,{id,slot}])=>{
    const isLens=element.classList.contains(lensClass);
+   const drawingTools=element.matches('.canvas .excalidraw .App-toolbar');
    const isPane=element.hasAttribute('data-sketch-glass-card');
-   const layer=isLens
-    ? <GlassLayer material={element.classList.contains(tintedClass)?'tinted':'clear'} backdrop={localBackdrop}/>
-    : <GlassLayer tint={isPane ? .6 : TINT} blur={isPane?10.25:BLUR} optics={isPane?pane:card} swell={false} backdrop={isPane?glassRoot:localBackdrop}/>;
+   const layer=drawingTools
+    ? <GlassLayer material="tinted" swell={false} backdrop={localBackdrop}/>
+    : isLens
+     ? <GlassLayer material={element.classList.contains(tintedClass)?'tinted':'clear'} backdrop={localBackdrop}/>
+     : <GlassLayer tint={isPane ? .6 : TINT} blur={isPane?10.25:BLUR} optics={isPane?pane:card} swell={false} backdrop={isPane?glassRoot:localBackdrop}/>;
    return createPortal(layer,slot,id.toString());
   }));
  };

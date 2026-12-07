@@ -1,6 +1,7 @@
 /* Shared between the installed DSH shell and the separate editor document. */
 .theme {
   --glass-tint: #fff;
+  --glass-tool-surface: #f2f2f5;
   --glass-base: #ececef;
   --glass-color: #202126;
   --glass-muted: #545661;
@@ -24,6 +25,7 @@
 }
 .theme[data-glass-theme=dark], :global(:root[data-theme=dark]) .theme {
   --glass-tint: #282828;
+  --glass-tool-surface: #343439;
   --glass-base: #1d1d20;
   --glass-color: #f2f2f4;
   --glass-muted: #b9bac1;

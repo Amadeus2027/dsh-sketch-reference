@@ -125,6 +125,7 @@
   box-shadow: var(--glass-light), var(--glass-shadow);
 }
 #root .canvas .excalidraw .App-toolbar {
+  background: var(--glass-tool-surface);
   backdrop-filter: blur(5px);
   backdrop-filter: var(--glass-edge-optics);
 }
