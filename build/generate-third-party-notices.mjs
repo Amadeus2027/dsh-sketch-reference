@@ -391,6 +391,7 @@ await verifyLockCoverage(runtimeRows);
 const runtimeTable = renderRuntimeTable(runtimeRows);
 const fontTable = await renderFontTable();
 const licenseSections = await renderLicenseSections(runtimeRows);
+await readRequired("external/liquid-glass-LICENSE", "permission is hereby granted");
 
 const unusualLicenses = [...new Set(runtimeRows.map((row) => row.license))]
   .filter((license) => !license.toLowerCase().includes("mit"))
@@ -405,6 +406,12 @@ Runtime dependency roots: ${runtimeRoots.map((name) => `\`${name}\``).join(", ")
 Generated runtime package count: ${runtimeRows.length}.
 
 Runtime non-MIT license expressions: ${unusualLicenses.length === 0 ? "none" : unusualLicenses.map((license) => `\`${license}\``).join(", ")}.
+
+## Vendored Source
+
+Liquid Glass UI by Bilal Abdullah Gürşen, MIT.
+Source: https://github.com/bilalgursen/liquid-glass/tree/6dedc5d0e7f54b04740bf250d82dab23f9f0a72e
+License file: \`third_party_licenses/external/liquid-glass-LICENSE\`.
 
 ## Runtime Packages
 

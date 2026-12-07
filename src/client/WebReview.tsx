@@ -78,11 +78,11 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
    </div>}
    <button className={`${css.back} ${glass.lens}`} onClick={onBack}>返回草图</button>
   </header>
-  <form className={css.location} onSubmit={e=>{e.preventDefault();void open();}}>
+  <form className={css.location} data-sketch-glass-backdrop onSubmit={e=>{e.preventDefault();void open();}}>
    <input aria-label="工作区 HTML 路径" placeholder="例如 index.html 或 pages/home.html" autoFocus={!draft.path} value={pathInput} maxLength={512} disabled={busy}
     onChange={e=>setPathInput(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'&&editingPath){e.preventDefault();cancelPath();}}}/>
    {editingPath&&<button type="button" aria-label="取消更改路径" disabled={busy} onClick={cancelPath}>取消</button>}
-   <button className={glass.lens} disabled={busy||!pathInput.trim()}>{busy?'读取中…':page?.path===pathInput?'刷新网页':'打开网页'}</button>
+   <button className={glass.lens} disabled={busy||!pathInput.trim()}><span>{busy?'读取中…':page?.path===pathInput?'刷新网页':'打开网页'}</span></button>
   </form>
   <div className={css.webViewport}>{page&&<iframe key={page.revision} ref={frame} sandbox="allow-same-origin" referrerPolicy="no-referrer" title="网页排版预览" srcDoc={page.html} onLoad={previewLoaded}/>}
    {!page&&<div className={css.empty}>

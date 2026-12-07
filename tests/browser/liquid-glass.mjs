@@ -23,7 +23,8 @@ button{margin-top:18px;background:#38694d;color:white;font-weight:650;border:0} 
 <label for="password">密码</label><input id="password" type="password" value="example">
 <button type="button">登录</button><small>静态页面 · 本示例不会提交数据</small></main></html>`);
 
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'/usr/bin/chromium'});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'/usr/bin/chromium',
+ args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 try{
  const context=await browser.newContext({viewport:{width:1500,height:960}});
  await context.addInitScript(installEditorInspection);
@@ -60,25 +61,28 @@ try{
   for(const theme of ['light','dark']){
    await hostContext(page,'theme',theme);
    await editor.waitForFunction(value=>document.documentElement.dataset.theme===value,theme);
+   if(name==='board')await expect(editor.locator('.save')).toHaveText('已保存');
    await locator.screenshot({path:join(output,`${name}-${theme}.png`),animations:'disabled'});
   }
  };
  await expect(editor.locator('.save')).toHaveText('已保存');
+ if(variant==='after')await expect(editor.getByRole('button',{name:'网页批注',exact:true})).toHaveAttribute('data-glass-ready','',{timeout:20000});
  await capture('board');
  if(variant==='after'){
   const control=editor.getByRole('button',{name:'网页批注',exact:true});
-  assert.match(await control.evaluate(el=>getComputedStyle(el).backdropFilter),/#dsh-sketch-glass-rim/);
+  await expect(control).toHaveAttribute('data-glass-ready','',{timeout:20000});
+  assert.equal(await control.evaluate(el=>getComputedStyle(el).backdropFilter),'none');
   assert.equal(await editor.locator('canvas.interactive').evaluate(el=>getComputedStyle(el).backdropFilter),'none');
+  const lensCanvas=control.locator('canvas');
+  await expect(lensCanvas).toHaveCount(1);
+  await control.hover();
   const bounds=await control.boundingBox();
+  const atRest=await lensCanvas.evaluate(el=>el.toDataURL());
   await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
   await page.mouse.down();
-  await expect.poll(()=>control.evaluate(el=>getComputedStyle(el).scale)).toBe('0.945 1.06');
+  await expect.poll(async()=>await lensCanvas.evaluate(el=>el.toDataURL())!==atRest).toBe(true);
   await page.mouse.move(1,1);
   await page.mouse.up();
-  await expect.poll(()=>control.evaluate(el=>getComputedStyle(el).scale)).toBe('none');
-  await page.emulateMedia({reducedMotion:'reduce'});
-  assert.equal(await control.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
-  await page.emulateMedia({reducedMotion:'no-preference'});
   // A fixed optical target makes the backdrop deformation measurable even
   // when the surrounding production chrome uses low-contrast gradients.
   await hostContext(page,'theme','light');
@@ -86,6 +90,7 @@ try{
   await control.evaluate(source=>{
    const target=document.createElement('div');
    target.id='test-glass-optics';
+   target.dataset.sketchGlassBackdrop='';
    target.style.cssText='position:absolute;inset:35% auto auto 20%;width:280px;height:120px;z-index:9;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#526f9e 0 1px,transparent 1px 12px),repeating-linear-gradient(#526f9e 0 1px,#e8effc 1px 12px)';
    const lens=document.createElement('button');
    lens.className=source.className;
@@ -94,8 +99,9 @@ try{
    target.append(lens);document.getElementById('root').append(target);
   });
   const optics=editor.locator('#test-glass-optics'),lens=optics.locator('button');
+  await expect(lens).toHaveAttribute('data-glass-ready','');
   const refracted=await optics.screenshot({path:join(output,'optics.png')});
-  await lens.evaluate(el=>el.style.backdropFilter='none');
+  await lens.locator('canvas').evaluate(el=>el.style.visibility='hidden');
   const straight=await optics.screenshot({path:join(output,'optics-without-refraction.png')});
   assert(!refracted.equals(straight),'The mounted filter should refract the grid behind the lens');
   await optics.evaluate(el=>el.remove());
@@ -116,6 +122,7 @@ try{
   await remove.click();
   const confirmation=editor.getByRole('dialog',{name:'删除草图？'});
   await expect(confirmation.getByRole('button',{name:'取消'})).toBeFocused();
+  await expect(confirmation).toHaveAttribute('data-glass-ready','');
   await capture('dialog');
   await page.keyboard.press('Escape');
   await expect(confirmation).toHaveCount(0);
@@ -143,6 +150,7 @@ try{
  await expect(login).toBeVisible();
  await expect(login).toHaveCSS('background-color','rgb(56, 105, 77)');
  await review.getByRole('button',{name:'圈选区域'}).click();
+ if(variant==='after')await expect(review.getByRole('button',{name:'圈选区域'})).toHaveAttribute('data-glass-ready','');
  const target=await login.boundingBox();
  await page.mouse.click(target.x+target.width/2,target.y+target.height/2);
  await review.getByLabel('修改意见').fill('确认登录按钮在手机上易点按');

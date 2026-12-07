@@ -17,7 +17,7 @@ export function GlassConfirmation({request,onDismiss}:{request:Confirmation;onDi
   cancel.current?.focus();
  },[]);
 
- return <dialog ref={element} className="glassConfirm" aria-labelledby={titleId} aria-describedby={descriptionId}
+ return <dialog data-sketch-glass-card ref={element} className="glassConfirm" aria-labelledby={titleId} aria-describedby={descriptionId}
   onKeyDown={event=>event.stopPropagation()}
   onClose={event=>{
    const confirmed=event.currentTarget.returnValue==='confirm';
@@ -28,7 +28,7 @@ export function GlassConfirmation({request,onDismiss}:{request:Confirmation;onDi
   <p id={descriptionId}>{request.description}</p>
   <form method="dialog">
    <button ref={cancel} className={glass.lens} value="cancel">取消</button>
-   <button className={`${glass.lens} ${glass.tinted}`} value="confirm">{request.action}</button>
+   <button className={`${glass.lens} ${glass.tinted}`} value="confirm"><span>{request.action}</span></button>
   </form>
  </dialog>;
 }

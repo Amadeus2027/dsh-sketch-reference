@@ -8,6 +8,12 @@ Generated runtime package count: 250.
 
 Runtime non-MIT license expressions: `(MPL-2.0 OR Apache-2.0)`, `0BSD`, `Apache-2.0`, `BSD-3-Clause`, `CC0-1.0`, `ISC`, `Unlicense`.
 
+## Vendored Source
+
+Liquid Glass UI by Bilal Abdullah Gürşen, MIT.
+Source: https://github.com/bilalgursen/liquid-glass/tree/6dedc5d0e7f54b04740bf250d82dab23f9f0a72e
+License file: `third_party_licenses/external/liquid-glass-LICENSE`.
+
 ## Runtime Packages
 
 | Package | Version | License | Source | License files | Note |

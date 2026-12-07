@@ -12,6 +12,7 @@ import {ConversationWidthControls} from './ConversationWidthControls.tsx';
 import original from './ConversationRoot.module.css';
 import css from './SketchShell.module.css';
 import glass from '../ui/Glass.module.css';
+import {loadGlass} from '../ui/load-glass.ts';
 import {clipHostViewport} from './host-viewport.ts';
 import {conversationLayout} from './conversation-layout.ts';
 interface PanelProps {
@@ -26,6 +27,7 @@ export function SketchButton(props:PropsRuntime<'conversation.input.right'>&Pane
 export function SketchShell({ctx,props,readWebFile}:{readWebFile:WebFiles;ctx:Context;props:Omit<ConversationSlotProps,'renderSlot'|'__renders'>&PropsRenderSlots<'sketch-reference.header'>&PanelProps&{useHostAppearance:SnapshotSelectorHook<Appearance>}}) {
  const open=props.useSketchPanel(s=>!!props.sessionId&&!!s[props.sessionId]);
  const shell=useRef<HTMLDivElement>(null);
+ const panel=useRef<HTMLElement>(null);
  useLayoutEffect(()=>{if(open&&shell.current)return clipHostViewport(shell.current);},[open]);
  const appearance=props.useHostAppearance(s=>s);
  const sessions=props.useSessions(s=>({ids:s.ids,phase:s.phase}),(a,b)=>a.ids===b.ids&&a.phase===b.phase);
@@ -38,6 +40,7 @@ export function SketchShell({ctx,props,readWebFile}:{readWebFile:WebFiles;ctx:Co
  useEffect(()=>{if(!fullscreen)return;const resize=()=>setFloating(p=>{const next=clamp(p.x,p.y);return next.x===p.x&&next.y===p.y?p:next;});const observer=new ResizeObserver(resize);if(chat.current)observer.observe(chat.current);window.addEventListener('resize',resize);return()=>{observer.disconnect();window.removeEventListener('resize',resize);};},[fullscreen]);
  const toggleFullscreen=()=>{if(!fullscreen)setFloating({x:24,y:Math.max(70,window.innerHeight-570)});setFullscreen(v=>!v);setCollapsed(false);};
  const session=props.useSession(s=>s),conversation=props.useConversation(s=>s);
+ useEffect(()=>{if(open&&!session?.removed&&panel.current)return loadGlass(panel.current,glass.lens!,glass.tinted!);},[open,session?.removed]);
  const workspace=props.useSessions(s=>props.sessionId===undefined?undefined:s.byId[props.sessionId]?.cwd);
  const summaryBlank=props.useSessions(s=>props.sessionId===undefined?undefined:s.byId[props.sessionId]?.blank);
  const {phase,hero}=conversationLayout(session,conversation,props.sessionId,summaryBlank,typeof props.openWorkspace==='function');
@@ -56,6 +59,6 @@ export function SketchShell({ctx,props,readWebFile}:{readWebFile:WebFiles;ctx:Co
    {props.renderFactorySlot('conversation.content',{variant:'main',phase,hero,onWorkspaceSelected:props.openWorkspace},{slots:{widthControls:ConversationWidthControls}})}
   </div>
   {open&&!session?.removed && <><PanelDivider shell={shell} preference={ratio}/>
-   <aside className={css.panel}><Button size="sm" variant="toolbar" className={`${css.fullscreenToggle} ${glass.lens}`} aria-label={fullscreen?'退出画板全屏':'画板全屏'} title={fullscreen?'恢复右侧画板':'全屏画板与悬浮对话'} onClick={toggleFullscreen}>{fullscreen?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M4 10h6V4m10 10h-6v6M10 10 3 3m11 11 7 7"/></svg>:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 3H3v6m12 12h6v-6M3 3l7 7m11 11-7-7"/></svg>}</Button><SketchFrame readWebFile={readWebFile} key={`${props.sessionId}:${workspace??''}`} ctx={ctx} props={props} appearance={appearance} subscribeClose={props.subscribePanelClose} onClose={()=>{if(props.sessionId)props.setPanel(props.sessionId,false);}} /></aside></>}
+   <aside ref={panel} className={css.panel}><Button size="sm" variant="toolbar" className={`${css.fullscreenToggle} ${glass.lens}`} aria-label={fullscreen?'退出画板全屏':'画板全屏'} title={fullscreen?'恢复右侧画板':'全屏画板与悬浮对话'} onClick={toggleFullscreen}>{fullscreen?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M4 10h6V4m10 10h-6v6M10 10 3 3m11 11 7 7"/></svg>:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 3H3v6m12 12h6v-6M3 3l7 7m11 11-7-7"/></svg>}</Button><SketchFrame readWebFile={readWebFile} key={`${props.sessionId}:${workspace??''}`} ctx={ctx} props={props} appearance={appearance} subscribeClose={props.subscribePanelClose} onClose={()=>{if(props.sessionId)props.setPanel(props.sessionId,false);}} /></aside></>}
  </div>;
 }

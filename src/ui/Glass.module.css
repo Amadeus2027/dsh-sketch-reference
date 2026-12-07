@@ -1,43 +1,41 @@
 /* Shared between the installed DSH shell and the separate editor document. */
 .theme {
-  --glass-base: #edf2fb;
-  --glass-color: #203253;
-  --glass-muted: #526282;
-  --glass-rim: #aebed9;
+  --glass-base: #ececef;
+  --glass-color: #202126;
+  --glass-muted: #545661;
+  --glass-rim: #caccd2;
   --glass-top: #fff;
-  --glass-bottom: #eff6ff;
-  --glass-pane: linear-gradient(157deg, #ffffffed, #eef4fdf0 58%, #e7effbdc);
-  --glass-wash: radial-gradient(ellipse at 7% 10%, #83adf657, transparent 55%),
-    radial-gradient(ellipse at 94% 80%, #b8b4ef54, transparent 55%), var(--glass-base);
-  --glass-button: linear-gradient(162deg, #fffdfdce 8%, #f4f8ff56 43%, #d0dff360 55%, #ffffffbd 100%);
-  --glass-bright: linear-gradient(158deg, #4d7fdf 0%, #3267d0 38%, #2554b7 68%, #3c70d6 100%);
+  --glass-bottom: #ffffffc7;
+  --glass-pane: #ffffffe0;
+  --glass-wash: radial-gradient(ellipse at 85% 75%, #cfd2db80, transparent 66%), var(--glass-base);
+  --glass-button: #ffffff77;
+  --glass-bright: #2859bf;
   --glass-bright-rim: #264fa2;
   --glass-bright-text: #fff;
   --glass-focus: #2d60c4;
-  --glass-field: #fdfdffba;
-  --glass-press: #e2ebfbaa;
-  --glass-shadow: 0 2px 5px #31487024, 0 1px 2px #40577b16;
-  --glass-float-shadow: 0 16px 48px #23385733, 0 3px 12px #29436821;
+  --glass-field: #ffffffbe;
+  --glass-press: #dedfe477;
+  --glass-shadow: 0 2px 5px #33354d22, 0 1px 2px #44465c12;
+  --glass-float-shadow: 0 16px 48px #1617222b, 0 3px 12px #16172217;
   --glass-light: inset 0 1px 0 var(--glass-top), inset 0 -1px 0 var(--glass-bottom);
   --glass-edge-optics: url(#dsh-sketch-glass-rim);
   --glass-spring: cubic-bezier(.24, 1.65, .41, 1);
 }
 .theme[data-glass-theme=dark], :global(:root[data-theme=dark]) .theme {
-  --glass-base: #161d2b;
-  --glass-color: #edf2fc;
-  --glass-muted: #adbcd6;
-  --glass-rim: #465777;
-  --glass-top: #c6daff69;
-  --glass-bottom: #8faee359;
-  --glass-pane: linear-gradient(157deg, #293853f5, #202a3df5 57%, #182538ee);
-  --glass-wash: radial-gradient(ellipse at 8% 12%, #305186ad, transparent 56%),
-    radial-gradient(ellipse at 94% 82%, #463a70a3, transparent 56%), var(--glass-base);
-  --glass-button: linear-gradient(162deg, #adc5f337 7%, #6883b71f 39%, #10182736 63%, #91b1f149);
-  --glass-bright: linear-gradient(158deg, #6898f4 0%, #4375d3 35%, #284fa7 76%, #456fcb 100%);
+  --glass-base: #1d1d20;
+  --glass-color: #f2f2f4;
+  --glass-muted: #b9bac1;
+  --glass-rim: #56565d;
+  --glass-top: #ffffff61;
+  --glass-bottom: #ffffff2b;
+  --glass-pane: #29292ce8;
+  --glass-wash: radial-gradient(ellipse at 85% 76%, #3939409e, transparent 64%), var(--glass-base);
+  --glass-button: #ffffff22;
+  --glass-bright: #3a64bd;
   --glass-bright-rim: #86a9f3;
   --glass-focus: #97b8ff;
-  --glass-field: #111b2c78;
-  --glass-press: #7496ca3d;
+  --glass-field: #15151880;
+  --glass-press: #ffffff22;
   --glass-shadow: 0 2px 8px #060a126b, 0 1px 2px #0a132566;
   --glass-float-shadow: 0 18px 48px #060a14a8, 0 3px 10px #0207127a;
 }
@@ -55,7 +53,7 @@
 .theme .lens:is(:hover,:focus-visible):not(:disabled), .lens.theme:is(:hover,:focus-visible):not(:disabled) {
   box-shadow: var(--glass-light), 0 0 0 2px color-mix(in srgb,var(--glass-focus) 24%,transparent), var(--glass-shadow);
 }
-.theme .lens:active:not(:disabled), .lens.theme:active:not(:disabled) {
+.theme .lens:active:not(:disabled):not([data-glass-ready]), .lens.theme:active:not(:disabled):not([data-glass-ready]) {
   scale: .945 1.06;
   transition-timing-function: ease-out;
   transition-duration: .12s, .2s;
@@ -65,10 +63,16 @@
   border-color: var(--glass-bright-rim);
   color: var(--glass-bright-text);
 }
+
+/* The kit adapts foreground to the actual light sampled behind clear glass. */
+.theme .lens[data-glass-tone=light]:not(.tinted) { color: #171719 }
+.theme .lens[data-glass-tone=dark]:not(.tinted) { color: #fff }
+.theme .lens[aria-pressed=true]:not(.tinted)[data-glass-ready] { color: var(--glass-focus); font-weight: 650 }
+.theme .lens[data-glass-ready] { transition: none }
 .theme .lens:focus-visible, .lens.theme:focus-visible { outline: 2px solid var(--glass-focus); outline-offset: 2px }
 @media (prefers-reduced-motion: reduce) {
   .theme .lens, .lens.theme { transition: none }
-  .theme .lens:active:not(:disabled), .lens.theme:active:not(:disabled) { scale: none }
+  .theme .lens:active:not(:disabled):not([data-glass-ready]), .lens.theme:active:not(:disabled):not([data-glass-ready]) { scale: none }
 }
 @media (forced-colors: active) {
   .theme .lens, .lens.theme {

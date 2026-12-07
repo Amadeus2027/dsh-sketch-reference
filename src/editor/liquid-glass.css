@@ -135,17 +135,28 @@
 #root .canvas .excalidraw .App-toolbar .ToolIcon:active .ToolIcon__icon { scale: .93 1.055 }
 
 .glassConfirm {
-  width: min(380px, calc(100% - 30px));
-  padding: 18px;
+  width: min(390px, calc(100% - 30px));
+  padding: 23px 22px 14px;
 }
-.glassConfirm::backdrop { background: #14203d69 }
+#root .glassConfirm {
+  border-radius: 38px;
+  box-shadow: 0 16.5px 36px #00000014, 0 26.4px 55.9px #00000014;
+}
+#root .glassConfirm:open { animation: dialog-spring .6s linear(0,.094,.303,.54,.752,.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,.993,.991,.991,.993,.995,1) both }
+@keyframes dialog-spring {
+  from { opacity: 0; scale: .92 }
+  33% { opacity: 1 }
+  to { opacity: 1; scale: 1 }
+}
+.glassConfirm::backdrop { background: #0005 }
 .glassConfirm h2 { margin: 0 0 8px; font-size: 16px }
 .glassConfirm p { margin: 0; color: var(--glass-muted); overflow-wrap: anywhere }
-.glassConfirm form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px }
-.glassConfirm button { min-height: 32px; padding: 4px 12px; font: inherit; cursor: pointer }
+.glassConfirm form { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px }
+.glassConfirm button { min-height: 44px; padding: 4px 18px; font: inherit; cursor: pointer }
 
 @media (prefers-reduced-motion: reduce) {
   #root :is(.moreMenu:popover-open, .commentActions:popover-open, .commentPopover, .glassConfirm:open) { animation: none }
+  #root .glassConfirm:open { animation: none }
   #root .canvas .excalidraw .App-toolbar .ToolIcon__icon { transition: none }
   #root .canvas .excalidraw .App-toolbar .ToolIcon:active .ToolIcon__icon { scale: none }
 }

@@ -337,11 +337,11 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
   </div>
   <footer>
    {visual.state?.available&&<span className="collaborationStatus" aria-label="协作状态">{visual.state.selection?`重点 ${visual.state.selection.elementIds.length} 个${visual.state.selection.revision!==queue.revision||queue.state!=='clean'?' · 已过期':''}`:''}{visual.state.all?`${visual.state.selection?' · ':''}视觉参考${!visual.state.all.stale&&visual.state.all.revision===queue.revision&&queue.state==='clean'?'可读':'待更新'}`:''}</span>}<div className="actions">
-   <button className={glass.lens} disabled={!editor||!!pending||busy||preparing||queue.state==='conflict'||commentSaving} onClick={analyze}>{batch?'重新分析草图':'AI 分析草图'}</button>
+   <button className={glass.lens} disabled={!editor||!!pending||busy||preparing||queue.state==='conflict'||commentSaving} onClick={analyze}><span>{batch?'重新分析草图':'AI 分析草图'}</span></button>
    <button className={`primary ${glass.lens} ${glass.tinted}`} disabled={!!owner.nodeId||!editor||!!pending||preparing} title={owner.nodeId?'请在根草图中添加参考图':'将 PNG 添加到当前聊天草稿'} onClick={()=>void run(async()=>{setPreparing(true);try{const scene=capture();queue.update({scene,goal:goalRef.current});await settle();const png=await exportScene(scene);const result=await stageImage(owner,png,await digest(scene));setMessageInfo(true);setMessage(stale&&batch?'参考图已更新；输入框中若有旧建议，请重新获取后替换。'+result:result);}finally{if(mounted.current)setPreparing(false);}})}>添加参考图</button>
    <div className="more">
     <button className={glass.lens} type="button" {...{popovertarget:'board-options'}} aria-label="更多操作" title="更多操作">···</button>
-    <div id="board-options" {...{popover:'auto'}} className="moreMenu" role="group" aria-label="导出与模型选项"
+    <div id="board-options" {...{popover:'auto'}} className="moreMenu" data-sketch-glass-card role="group" aria-label="导出与模型选项"
      onClick={event=>{if((event.target as Element).closest('button'))event.currentTarget.hidePopover();}}>
      <fieldset><legend>导出</legend>
       <button disabled={!editor||!!pending||preparing||exporting} onClick={()=>{void run(async()=>{setExporting(true);try{download(await exportScene(capture()),'sketch-reference.png');}finally{if(mounted.current)setExporting(false);}});}}>导出 PNG</button>

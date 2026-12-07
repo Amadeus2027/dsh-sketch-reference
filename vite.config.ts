@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import {fileURLToPath} from 'node:url';
 /** Excalidraw 0.18.1 unconditionally appends an esm.sh font fallback.
  * Replace only that fallback at build time so all sources remain local.
  */
@@ -23,4 +24,14 @@ export default defineConfig({root:'src/editor',base:'./',publicDir:false,plugins
   return locale&&locale!=='zh-CN'&&locale!=='en'?'\0sketch-unused-editor-locale':null;
  },
  load(id){if(id==='\0sketch-unused-editor-locale')return 'export {}';}
-}],build:{outDir:'../../lib/editor',emptyOutDir:true,target:'es2022',sourcemap:false}});
+}],build:{
+ outDir:'../../lib/editor',emptyOutDir:true,target:'es2022',sourcemap:false,
+ rollupOptions:{
+  preserveEntrySignatures:'exports-only',
+  input:{
+   editor:fileURLToPath(new URL('./src/editor/index.html',import.meta.url)),
+   'glass-runtime':fileURLToPath(new URL('./src/ui/glass-runtime.tsx',import.meta.url)),
+  },
+  output:{entryFileNames:chunk=>chunk.name==='glass-runtime'?'assets/glass-runtime.js':'assets/[name]-[hash].js'},
+ },
+}});
