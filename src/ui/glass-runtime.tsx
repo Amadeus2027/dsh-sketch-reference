@@ -74,6 +74,8 @@ export function mount(root:HTMLElement,lensClass:string,tintedClass:string) {
  });
  themeObserver.observe(document.documentElement,{attributeFilter:['data-theme','data-ds-theme']});
  themeObserver.observe(document.body,{attributeFilter:['data-ds-dark-theme']});
+ const hostTheme=root.closest('[data-glass-theme]');
+ if(hostTheme)themeObserver.observe(hostTheme,{attributeFilter:['data-glass-theme']});
  sync();
 
  return ()=>{
