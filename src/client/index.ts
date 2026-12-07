@@ -10,6 +10,8 @@ import {createPanelStore} from './panel-store.ts';
 import {createHostAppearance} from './appearance.ts';
 import {mountStyles as mountShellStyles} from './SketchShell.module.css';
 import {mountStyles as mountChatStyles} from './ConversationRoot.module.css';
+import {mountStyles as mountGlassStyles} from '../ui/Glass.module.css';
+import {mountGlassOptics} from '../ui/glass-optics.ts';
 export const inject=['slots','uiConversation','conversation','modelDirectories'];
 export function apply(ctx:Context) {
  const readWebFile=workspaceReader(ctx);
@@ -20,6 +22,6 @@ export function apply(ctx:Context) {
  ctx.slots.inject('main.conversation',()=>ctx.slots.register({name:'main.conversation',priority:-100,children:{[HEADER]:{kind:'single',scope:'session-maybe'}},inject:()=>({...panelFace(),hooks:{sketchPanel:panel,hostAppearance:appearance}})},props=> createElement(SketchShell,{ctx,props,readWebFile})));
  mirrorHeader(ctx);
  ctx.effect(()=>()=>panel.clear());
- ctx.effect(()=>{const cleanups=[mountShellStyles(),mountChatStyles()];return()=>{for(const cleanup of cleanups)cleanup();};});
+ ctx.effect(()=>{const cleanups=[mountShellStyles(),mountChatStyles(),mountGlassStyles(),mountGlassOptics()];return()=>{for(const cleanup of cleanups)cleanup();};});
  } catch(error) {console.error("sketch-reference registration",error);throw error;}
 }

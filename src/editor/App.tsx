@@ -25,6 +25,8 @@ import {createSceneExport} from './scene-export.ts';
 import {startBridge,stageImage,insertAdvice,insertComment,openWebReview,closeBoard} from './bridge.ts';
 import type {CommentRequest} from '../core/comment-context.ts';
 import {GraphWorkspace} from './graph-workspace.tsx';
+import glass from '../ui/Glass.module.css';
+import {GlassConfirmation,type Confirmation} from './GlassConfirmation.tsx';
 import {GraphEditorTools,type GraphEditorProps} from './graph-tools.tsx';
 const labels={clean:'已保存',dirty:'未保存',saving:'正在保存',error:'保存失败',conflict:'版本冲突'};
 export function SketchApp({sessionId}:{sessionId:string}) {
@@ -49,6 +51,7 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
  const closeAction=useRef<()=>void>(()=>{});
  useEffect(()=>{registerClose(()=>closeAction.current());return()=>registerClose(null);},[registerClose]);
  const [recovery]=useState(()=>recoverPending(owner));
+ const [confirmation,setConfirmation]=useState<Confirmation|null>(null);
  // A found backup is not consumed until selected and successfully persisted.
  const recoveredPending=useRef<typeof recovery.pending>(null);
  const wroteLocalDraft=useRef(false);
@@ -281,7 +284,7 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
  };
  const initialData={elements:(initial?.scene.elements??[]) as unknown as ExcalidrawElement[],appState:{...(initial?.scene.appState??{}),...initialView,viewBackgroundColor:'#ffffff',currentItemFontFamily:1} as Partial<AppState>};
  return <main className="board">
-  <header><div><h1>手绘参考板</h1><span className={`save ${queue.state}`} role="status" title={labels[queue.state]}>{labels[queue.state]}</span>{exporting&&<span role="status">正在导出…</span>}</div><button onClick={close}>返回聊天 ×</button></header>
+  <header><div><h1>手绘参考板</h1><span className={`save ${queue.state}`} role="status" title={labels[queue.state]}>{labels[queue.state]}</span>{exporting&&<span role="status">正在导出…</span>}</div><button className={glass.lens} onClick={close}>返回聊天 ×</button></header>
   <div className="boardContext">
   <GraphEditorTools onReview={()=>openWebReview(owner)} graph={graph} api={editor} disabled={preparing||busy||!!pending||editUncertain||!!pendingComment.current||!!agent.pending} beforeAction={settle}/>
   <section className="intent"><label className="srOnly" htmlFor="goal">这张图准备用来做什么？</label><input id="goal" maxLength={2000} value={goal} disabled={preparing||!!pending} placeholder="草图用途（选填）" onChange={e=>{const value=e.target.value;void run(async()=>{const scene=api.current?capture():queue.current().scene;setGoal(value);goalRef.current=value;queue.update({scene,goal:value});updateStale(scene,value);});}} />
@@ -290,7 +293,7 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
   {owner.nodeId&&<div className="notice info">Agent 可读取此草图。请在根草图中添加参考图或应用修改。</div>}
   {(batch||agent.batch||busy)&&<section className="advice" aria-label="AI 建议与批注">
    <div className="adviceTitle">
-    <button className="adviceDisclosure" aria-controls="comment-details" aria-expanded={adviceOpen} aria-label={adviceOpen?'收起建议与批注':'展开建议与批注'} onClick={()=>{setAdviceOpen(v=>!v);setHovered(null);}}>建议与批注{displayBatch&&<span className="commentCount">{displayBatch.advice.suggestions.length}</span>}<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:adviceOpen?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></button>
+    <button className={`adviceDisclosure ${glass.lens}`} aria-controls="comment-details" aria-expanded={adviceOpen} aria-label={adviceOpen?'收起建议与批注':'展开建议与批注'} onClick={()=>{setAdviceOpen(v=>!v);setHovered(null);}}>建议与批注{displayBatch&&<span className="commentCount">{displayBatch.advice.suggestions.length}</span>}<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{transform:adviceOpen?'rotate(180deg)':undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></button>
     {displayStale&&!busy&&<small>较早版本</small>}
     {busy&&<><span role="status">正在分析草图…</span><button onClick={()=>{active.current?.abort();setMessage('分析已取消，草图保留');}}>取消</button></>}
     {comments&&<div className="commentHeaderTools">
@@ -315,7 +318,7 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
    <button onClick={recover}>恢复本地草稿</button>
    <button onClick={close}>稍后恢复并返回聊天</button>
    <button onClick={()=>downloadScene(pending.draft.scene)}>下载恢复副本</button>
-   <button onClick={()=>{if(window.confirm('继续编辑已保存版本？新的编辑可能替换本标签页的恢复副本。'))setPending(null);}}>使用已保存版本</button>
+   <button onClick={()=>setConfirmation({title:'使用已保存版本？',description:'新的编辑可能替换本标签页的恢复副本。',action:'继续编辑',confirm:()=>setPending(null)})}>使用已保存版本</button>
   </div>}
   {commentError&&<div className="notice" role="alert">批注状态未确认保存：{commentError.message}{!commentError.conflict&&<button disabled={commentSaving} onClick={()=>{if(pendingComment.current)void saveComment(pendingComment.current);}}>重试批注保存</button>}<button disabled={commentSaving||syncingComments} onClick={refreshComments}>刷新批注</button></div>}
   {(message||queue.error)&&<div className={`notice${messageInfo&&!queue.error?' info':''}`} role={messageInfo&&!queue.error?'status':'alert'}>{queue.error||message}{queue.state==='error'&&<button onClick={()=>void run(async()=>{await settle();})}>重试保存</button>}{queue.state==='conflict'&&<><button onClick={()=>void run(async()=>{downloadScene(capture());})}>下载我的草稿</button><button onClick={onReload}>载入服务器版本</button></>}</div>}
@@ -334,10 +337,10 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
   </div>
   <footer>
    {visual.state?.available&&<span className="collaborationStatus" aria-label="协作状态">{visual.state.selection?`重点 ${visual.state.selection.elementIds.length} 个${visual.state.selection.revision!==queue.revision||queue.state!=='clean'?' · 已过期':''}`:''}{visual.state.all?`${visual.state.selection?' · ':''}视觉参考${!visual.state.all.stale&&visual.state.all.revision===queue.revision&&queue.state==='clean'?'可读':'待更新'}`:''}</span>}<div className="actions">
-   <button disabled={!editor||!!pending||busy||preparing||queue.state==='conflict'||commentSaving} onClick={analyze}>{batch?'重新分析草图':'AI 分析草图'}</button>
-   <button className="primary" disabled={!!owner.nodeId||!editor||!!pending||preparing} title={owner.nodeId?'请在根草图中添加参考图':'将 PNG 添加到当前聊天草稿'} onClick={()=>void run(async()=>{setPreparing(true);try{const scene=capture();queue.update({scene,goal:goalRef.current});await settle();const png=await exportScene(scene);const result=await stageImage(owner,png,await digest(scene));setMessageInfo(true);setMessage(stale&&batch?'参考图已更新；输入框中若有旧建议，请重新获取后替换。'+result:result);}finally{if(mounted.current)setPreparing(false);}})}>添加参考图</button>
+   <button className={glass.lens} disabled={!editor||!!pending||busy||preparing||queue.state==='conflict'||commentSaving} onClick={analyze}>{batch?'重新分析草图':'AI 分析草图'}</button>
+   <button className={`primary ${glass.lens} ${glass.tinted}`} disabled={!!owner.nodeId||!editor||!!pending||preparing} title={owner.nodeId?'请在根草图中添加参考图':'将 PNG 添加到当前聊天草稿'} onClick={()=>void run(async()=>{setPreparing(true);try{const scene=capture();queue.update({scene,goal:goalRef.current});await settle();const png=await exportScene(scene);const result=await stageImage(owner,png,await digest(scene));setMessageInfo(true);setMessage(stale&&batch?'参考图已更新；输入框中若有旧建议，请重新获取后替换。'+result:result);}finally{if(mounted.current)setPreparing(false);}})}>添加参考图</button>
    <div className="more">
-    <button type="button" {...{popovertarget:'board-options'}} aria-label="更多操作" title="更多操作">···</button>
+    <button className={glass.lens} type="button" {...{popovertarget:'board-options'}} aria-label="更多操作" title="更多操作">···</button>
     <div id="board-options" {...{popover:'auto'}} className="moreMenu" role="group" aria-label="导出与模型选项"
      onClick={event=>{if((event.target as Element).closest('button'))event.currentTarget.hidePopover();}}>
      <fieldset><legend>导出</legend>
@@ -358,5 +361,6 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
     </div>
    </div>
   </div></footer>
+  {confirmation&&<GlassConfirmation request={confirmation} onDismiss={()=>setConfirmation(null)}/>}
  </main>;
 }

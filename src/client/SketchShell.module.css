@@ -5,9 +5,6 @@
 .divider{width:6px;flex:none;cursor:col-resize;touch-action:none;background:var(--dsw-alias-border-l3,#ddd)}
 .divider:hover,.divider:focus{background:var(--dsw-alias-link,#4176e6)}
 .button{display:inline-flex;gap:5px;align-items:center}
-.button[aria-pressed]{background:var(--dsw-alias-button-info-fill,#4176e6);color:#fff}
-.button[aria-pressed]:hover{background:var(--dsw-alias-button-info-hover,#7aaaff);color:#fff}
-.button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffffff50}
 @container sketch-shell (max-width:800px){.panel{position:absolute;inset:0;z-index:40;min-width:0}.divider{display:none}.chat{min-width:0}}
 
 .chat[data-phase=hero] :global([data-conversation-scroll]){justify-content:center;overflow-y:auto}
@@ -24,10 +21,11 @@
 .fullscreenToggle{position:absolute;top:8px;right:112px;z-index:4;background:var(--dsw-alias-bg-base);border-radius:var(--dsw-radius-md,8px)}
 .floatingHeader[hidden]{display:none}.floatingHeader{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:.5px solid var(--dsw-alias-border-l3);flex:none;min-height:36px}.floatingDrag{flex:1;cursor:grab;touch-action:none;user-select:none;font-size:12px;color:var(--dsw-alias-label-secondary);outline-offset:2px}
 .floatingDrag:active{cursor:grabbing}
+.floatingHeader{background:var(--glass-pane);box-shadow:var(--glass-light);border-color:var(--glass-rim)}
 .shell[data-sketch-fullscreen=true]{position:fixed;inset:0;z-index:80;width:100vw;height:100dvh;background:var(--dsw-alias-bg-base)}
 .shell[data-sketch-fullscreen=true] .panel{position:absolute;inset:0;z-index:1;min-width:0;width:100%;height:100%}
 .shell[data-sketch-fullscreen=true] .divider{display:none}
-.shell[data-sketch-fullscreen=true] .chat{position:absolute;z-index:3;flex:none;width:min(420px,calc(100vw - 32px));height:min(540px,calc(100dvh - 90px));min-width:min(320px,calc(100vw - 32px));min-height:260px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-lg,12px);box-shadow:0 6px 28px #0002;resize:both;overflow:hidden}
+.shell[data-sketch-fullscreen=true] .chat{position:absolute;z-index:3;flex:none;width:min(420px,calc(100vw - 32px));height:min(540px,calc(100dvh - 90px));min-width:min(320px,calc(100vw - 32px));min-height:260px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border:1px solid var(--glass-rim);border-radius:16px;box-shadow:var(--glass-light),var(--glass-float-shadow);resize:both;overflow:hidden}
 .shell[data-sketch-fullscreen=true] .chat[data-collapsed=true]{width:180px;height:38px;min-width:0;min-height:0;resize:none}
 .shell[data-sketch-fullscreen=true] .chat[data-collapsed=true]>.floatingHeader~*{display:none}
 @media(prefers-reduced-motion:reduce){.shell[data-sketch-fullscreen=true] .chat{scroll-behavior:auto}}

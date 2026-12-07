@@ -16,11 +16,17 @@ export function createHostAppearance(ctx:Context){
  ctx.effect(()=>()=>{media.removeEventListener('change',fallback);listeners.clear();});
  ctx.inject(['theme'],scope=>{
   native=true;const theme=scope.get('theme') as ThemeService;
-  refresh(theme.getTheme().active.colorScheme);
+  let frame=0;
+  const schedule=()=>{
+   cancelAnimationFrame(frame);
+   // The theme service can emit before the host presenter applies its CSS.
+   frame=requestAnimationFrame(()=>refresh(theme.getTheme().active.colorScheme));
+  };
+  schedule();
   // Guarded type adapter for the public optional theme event; no feature runtime import.
   const events=scope as Context&{on(event:'theme/change',listener:()=>void):()=>void};
-  events.on('theme/change',()=>refresh(theme.getTheme().active.colorScheme));
-  scope.effect(()=>()=>{native=false;fallback();});
+  events.on('theme/change',schedule);
+  scope.effect(()=>()=>{cancelAnimationFrame(frame);native=false;fallback();});
  });
  return {getSnapshot:()=>snapshot,subscribe(listener:()=>void){listeners.add(listener);return()=>{listeners.delete(listener);};}};
 }

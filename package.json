@@ -76,6 +76,7 @@
     "prepack": "node build/check-distribution.mjs",
     "test:browser:web-review": "node tests/browser/web-review.mjs",
     "test:browser:graph": "node --experimental-transform-types tests/browser/graph.mjs",
+    "test:browser:liquid-glass": "node tests/browser/liquid-glass.mjs",
     "test:browser:fullscreen": "node tests/browser/fullscreen.mjs",
     "test:browser:graph-stability": "node tests/browser/graph-stability.mjs"
   },

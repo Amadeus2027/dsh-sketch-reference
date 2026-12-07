@@ -85,7 +85,10 @@ try {
   await expect(board).toHaveCount(0);await expect(input).toContainText('保留已有文字');
   assert.equal(await page.evaluate(key=>localStorage.getItem(key),backup[0]),backup[1]);
   await open();await frame.getByRole('button',{name:'恢复本地草稿'}).waitFor();
-  page.once('dialog',dialog=>dialog.dismiss());await frame.getByRole('button',{name:'使用已保存版本'}).click();
+  await frame.getByRole('button',{name:'使用已保存版本'}).click();
+  const recoveryDialog=frame.getByRole('dialog',{name:'使用已保存版本？'});
+  await expect(recoveryDialog.getByRole('button',{name:'取消'})).toBeFocused();
+  await page.keyboard.press('Escape');await expect(recoveryDialog).toHaveCount(0);
   await expect(frame.getByRole('button',{name:'恢复本地草稿'})).toBeVisible();
   await page.evaluate(()=>sessionStorage.removeItem('test-block-sketch-save'));
   await frame.getByRole('button',{name:'恢复本地草稿'}).click();

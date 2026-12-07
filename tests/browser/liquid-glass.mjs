@@ -1,0 +1,158 @@
+// Matched captures from two independently installed builds in real isolated DSH.
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {dirname,join,relative} from 'node:path';
+import {chromium,expect} from '@playwright/test';
+import {demoScenes} from '../fixtures/graph-demo.mjs';
+import {editorFrame,hostContext,installEditorInspection,prepareHost} from '../fixtures/browser-session.mjs';
+
+const {DSH_SMOKE_URL:url,DSH_TEST_OUTPUT:output='test-results/liquid-glass',DSH_GLASS_VARIANT:variant='after'}=process.env;
+assert(url,'Isolated authenticated DSH profile required');
+assert(['before','after'].includes(variant),'Expected before or after');
+const workspace=process.env.DSH_TEST_WORKSPACE??process.cwd();
+const fixture=join(workspace,'test-results/liquid-glass-login.html');
+await mkdir(dirname(fixture),{recursive:true});
+await mkdir(output,{recursive:true});
+await writeFile(fixture,`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>登录 · 青禾商城</title>
+<style>*{box-sizing:border-box}body{margin:0;font:16px system-ui;color:#263c52;background:#eff4f3;display:grid;place-items:center;min-height:100vh}
+main{width:min(350px,90%);padding:28px;background:white;border-radius:18px;border:1px solid #d0dfda}
+h1{margin:0;font-size:23px;color:#244936}p{color:#496256}label{display:block;margin:15px 0 4px;font-size:14px}
+input,button{width:100%;height:40px;border:1px solid #a7bdb2;border-radius:8px;background:#f9fdfb}
+button{margin-top:18px;background:#38694d;color:white;font-weight:650;border:0} small{display:block;margin-top:12px;color:#496256}</style>
+<main><h1>欢迎回来</h1><p>青禾商城 · 登录</p><label for="phone">手机号</label><input id="phone" value="138 0000 0000">
+<label for="password">密码</label><input id="password" type="password" value="example">
+<button type="button">登录</button><small>静态页面 · 本示例不会提交数据</small></main></html>`);
+
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'/usr/bin/chromium'});
+try{
+ const context=await browser.newContext({viewport:{width:1500,height:960}});
+ await context.addInitScript(installEditorInspection);
+ const page=await context.newPage();
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await prepareHost(page,url);
+ const sessionId=await hostContext(page,'create',workspace);
+ const nativeInput=page.locator('[contenteditable=true]');
+ await nativeInput.fill('保留原生聊天草稿');
+ const entry=page.getByRole('button',{name:'打开手绘参考板',exact:true});
+ const open=async()=>{await entry.click();return editorFrame(page);};
+ const call=(method,owner,payload)=>page.evaluate(async({method,owner,payload})=>{
+  const response=await fetch('/sketch-reference-rpc/v1/'+method,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({protocolVersion:1,requestId:crypto.randomUUID(),owner,payload})});
+  const result=await response.json();
+  if(!result.ok)throw Error(result.error.message);
+  return result.value;
+ },{method,owner,payload});
+ const {owner}=await call('drawing/get',null,{sessionId});
+ const kinds=['root','login','product'];
+ const ids={root:'root',login:crypto.randomUUID(),product:crypto.randomUUID()};
+ const positions=[{x:0,y:145},{x:420,y:10},{x:420,y:315}];
+ const nodes=kinds.map((kind,i)=>({id:ids[kind],name:['首页','登录页','商品详情'][i],kind:'page',position:positions[i]}));
+ const edges=kinds.slice(1).map((kind,i)=>({id:crypto.randomUUID(),sourceNodeId:'root',targetNodeId:ids[kind],type:'navigation',anchor:{kind:'node'},label:['登录','查看商品'][i]}));
+ await call('graph/save',owner,{expectedRevision:null,mutationId:crypto.randomUUID(),content:{nodes,edges,viewport:{x:40,y:35,zoom:.67}}});
+ for(const kind of kinds)await call('drawing/save',kind==='root'?owner:{...owner,nodeId:ids[kind]},{
+  expectedRevision:null,mutationId:crypto.randomUUID(),...demoScenes[kind],
+ });
+ const editor=await open();
+ await editor.waitForFunction(()=>{try{return !!window.__sketchEditor();}catch{return false;}});
+ const frame=page.locator('iframe[title="手绘参考板"]');
+ const capture=async(name,locator=frame)=>{
+  await page.mouse.move(1,1);
+  for(const theme of ['light','dark']){
+   await hostContext(page,'theme',theme);
+   await editor.waitForFunction(value=>document.documentElement.dataset.theme===value,theme);
+   await locator.screenshot({path:join(output,`${name}-${theme}.png`),animations:'disabled'});
+  }
+ };
+ await expect(editor.locator('.save')).toHaveText('已保存');
+ await capture('board');
+ if(variant==='after'){
+  const control=editor.getByRole('button',{name:'网页批注',exact:true});
+  assert.match(await control.evaluate(el=>getComputedStyle(el).backdropFilter),/#dsh-sketch-glass-rim/);
+  assert.equal(await editor.locator('canvas.interactive').evaluate(el=>getComputedStyle(el).backdropFilter),'none');
+  const bounds=await control.boundingBox();
+  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+  await page.mouse.down();
+  await expect.poll(()=>control.evaluate(el=>getComputedStyle(el).scale)).toBe('0.945 1.06');
+  await page.mouse.move(1,1);
+  await page.mouse.up();
+  await expect.poll(()=>control.evaluate(el=>getComputedStyle(el).scale)).toBe('none');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await control.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  // A fixed optical target makes the backdrop deformation measurable even
+  // when the surrounding production chrome uses low-contrast gradients.
+  await hostContext(page,'theme','light');
+  await editor.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+  await control.evaluate(source=>{
+   const target=document.createElement('div');
+   target.id='test-glass-optics';
+   target.style.cssText='position:absolute;inset:35% auto auto 20%;width:280px;height:120px;z-index:9;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#526f9e 0 1px,transparent 1px 12px),repeating-linear-gradient(#526f9e 0 1px,#e8effc 1px 12px)';
+   const lens=document.createElement('button');
+   lens.className=source.className;
+   lens.style.cssText='width:152px;height:48px';
+   lens.textContent='光学测试';
+   target.append(lens);document.getElementById('root').append(target);
+  });
+  const optics=editor.locator('#test-glass-optics'),lens=optics.locator('button');
+  const refracted=await optics.screenshot({path:join(output,'optics.png')});
+  await lens.evaluate(el=>el.style.backdropFilter='none');
+  const straight=await optics.screenshot({path:join(output,'optics-without-refraction.png')});
+  assert(!refracted.equals(straight),'The mounted filter should refract the grid behind the lens');
+  await optics.evaluate(el=>el.remove());
+ }
+ await editor.getByRole('button',{name:'更多操作'}).click();
+ await capture('menu');
+ await page.keyboard.press('Escape');
+ await editor.getByRole('button',{name:'工作流总览'}).click();
+ await expect(editor.locator('.sketchGraphPreview img')).toHaveCount(3);
+ await editor.locator('.sketchGraphNode').filter({hasText:'登录页'}).click();
+ await expect(editor.getByRole('heading',{name:'草图设置'})).toBeVisible();
+ await editor.getByRole('button',{name:'查看全图',exact:true}).click();
+ await expect(editor.locator('.graphToolbar [role="status"]')).toContainText('已保存');
+ await expect(editor.locator('.sketchGraphPreview img')).toHaveCount(3);
+ await capture('graph');
+ if(variant==='after'){
+  const remove=editor.getByRole('button',{name:'删除草图',exact:true});
+  await remove.click();
+  const confirmation=editor.getByRole('dialog',{name:'删除草图？'});
+  await expect(confirmation.getByRole('button',{name:'取消'})).toBeFocused();
+  await capture('dialog');
+  await page.keyboard.press('Escape');
+  await expect(confirmation).toHaveCount(0);
+  await expect(remove).toBeFocused();
+  assert.equal((await call('graph/get',owner,null)).graph.content.nodes.length,3);
+  await remove.click();
+  await confirmation.getByRole('button',{name:'删除草图',exact:true}).click();
+  await expect.poll(async()=>(await call('graph/get',owner,null)).graph.content.nodes.length).toBe(2);
+ }
+ await editor.getByRole('button',{name:'返回草图',exact:true}).click();
+ await editor.getByLabel('这张图准备用来做什么？').waitFor();
+ const current=(await call('drawing/get',owner,{sessionId})).drawing.revision;
+ await nativeInput.fill('SKETCH_AGENT_TEST PROPOSE：请预览草图修改。');
+ await nativeInput.press('Enter');
+ await editor.getByRole('button',{name:'预览修改',exact:true}).click({timeout:35000});
+ await expect(editor.getByRole('img',{name:'修改后草图，实线标出新增和变化元素'})).toBeVisible();
+ await capture('proposal');
+ assert.equal((await call('drawing/get',owner,{sessionId})).drawing.revision,current);
+ await editor.getByRole('button',{name:'修改提议 ⌃',exact:true}).click();
+ await editor.getByRole('button',{name:'网页批注',exact:true}).click();
+ const review=page.getByRole('region',{name:'网页批注'});
+ await review.getByLabel('工作区 HTML 路径').fill(relative(workspace,fixture).replaceAll('\\','/'));
+ await review.getByRole('button',{name:'打开网页'}).click();
+ const login=page.frameLocator('iframe[title="网页排版预览"]').getByRole('button',{name:'登录',exact:true});
+ await expect(login).toBeVisible();
+ await expect(login).toHaveCSS('background-color','rgb(56, 105, 77)');
+ await review.getByRole('button',{name:'圈选区域'}).click();
+ const target=await login.boundingBox();
+ await page.mouse.click(target.x+target.width/2,target.y+target.height/2);
+ await review.getByLabel('修改意见').fill('确认登录按钮在手机上易点按');
+ await capture('web',review);
+ await page.setViewportSize({width:390,height:844});
+ await expect.poll(()=>review.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await review.screenshot({path:join(output,'web-dark-narrow.png'),animations:'disabled'});
+ await review.getByRole('button',{name:'返回草图'}).click();
+ await editor.getByRole('button',{name:'返回聊天 ×'}).click();
+ await expect(frame).toHaveCount(0);
+ assert.deepEqual(errors,[]);
+ console.log(`PASS ${variant}: same installed DSH scene in both themes, graph, proposal, menu and web annotation. Scripted proposal only.`);
+}finally{await browser.close();}

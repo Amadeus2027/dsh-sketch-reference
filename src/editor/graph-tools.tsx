@@ -1,3 +1,4 @@
+import glass from '../ui/Glass.module.css';
 import {useEffect,useState,type PointerEvent} from 'react';
 import {viewportCoordsToSceneCoords} from '@excalidraw/excalidraw';
 import type {ExcalidrawImperativeAPI} from '@excalidraw/excalidraw/types';
@@ -57,7 +58,7 @@ export function GraphEditorTools({graph,api,disabled,beforeAction,onReview}:{onR
  };
  const state=api?.getAppState();
  return <section className="graphEditorTools" aria-label="草图关联工具">
-  <div className="graphBreadcrumb"><button disabled={disabled||busy} onClick={()=>void run(graph.onBack)}>工作流总览</button><div className="graphPath" aria-label="当前草图路径">{detailPath(graph.content,graph.nodeId).map(n=><span key={n.id} title={n.name}><span aria-hidden="true"> / </span>{n.id===graph.nodeId?n.name:<button className="graphCrumb" disabled={disabled||busy} onClick={()=>void run(()=>graph.onLocate(n.id))}>{n.name}</button>}</span>)}</div><button disabled={disabled||busy} onClick={()=>void run(onReview)}>网页批注</button><button className="graphCreateToggle" disabled={!api||disabled||busy} aria-label="关联工具" aria-expanded={expanded} onClick={()=>{setExpanded(v=>!v);setRegion(false);}}>关联</button></div>
+  <div className="graphBreadcrumb"><button className={glass.lens} disabled={disabled||busy} onClick={()=>void run(graph.onBack)}>工作流总览</button><div className="graphPath" aria-label="当前草图路径">{detailPath(graph.content,graph.nodeId).map(n=><span key={n.id} title={n.name}><span aria-hidden="true"> / </span>{n.id===graph.nodeId?n.name:<button className="graphCrumb" disabled={disabled||busy} onClick={()=>void run(()=>graph.onLocate(n.id))}>{n.name}</button>}</span>)}</div><button className={glass.lens} disabled={disabled||busy} onClick={()=>void run(onReview)}>网页批注</button><button className={`graphCreateToggle ${glass.lens}`} disabled={!api||disabled||busy} aria-label="关联工具" aria-expanded={expanded} onClick={()=>{setExpanded(v=>!v);setRegion(false);}}>关联</button></div>
   <div className="graphToolRow" hidden={!expanded}>
    {graph.rebind?<strong>重新绑定：{graph.rebind.label||'关联'} · 选择新的元素或区域</strong>:<>
     <label>关联类型 <select aria-label="关联类型" value={type} onChange={e=>{const next=e.target.value as GraphEdge['type'];setType(next);if(next==='detail'&&target==='root')setTarget('new');}}><option value="navigation">页面跳转</option><option value="detail">细节展开</option></select></label>

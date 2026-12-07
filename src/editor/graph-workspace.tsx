@@ -14,6 +14,8 @@ import {rpc} from './rpc.ts';
 import {closeBoard} from './bridge.ts';
 import {download} from './export.ts';
 import {useAppearance} from './appearance.ts';
+import glass from '../ui/Glass.module.css';
+import {GlassConfirmation,type Confirmation} from './GlassConfirmation.tsx';
 import './graph.css';
 
 type Loaded=z.infer<typeof loadSchema>;
@@ -28,6 +30,7 @@ export function GraphWorkspace({loaded,renderBoard,registerClose}:{loaded:Loaded
  const [pending,setPending]=useState<GraphPending|null>(null),[job,setJob]=useState<ImportJob|null>(null),[phase,setPhase]=useState<GraphSavePhase>('clean');
  const [Canvas,setCanvas]=useState<typeof GraphCanvas|null>(null);
  const [canvasError,setCanvasError]=useState(false);
+ const [confirmation,setConfirmation]=useState<Confirmation|null>(null);
  const [canvasAttempt,retryCanvas]=useState(0);
  useEffect(()=>{
   if(!overview||Canvas)return;
@@ -133,11 +136,17 @@ export function GraphWorkspace({loaded,renderBoard,registerClose}:{loaded:Loaded
  if(!ready)return <main className="loading"><p role="status">{error||'正在载入工作流…'}</p><button onClick={()=>run(loadGraph)}>重试</button></main>;
  if(!overview)return <div key={editorEpoch} style={{height:'100%'}}>{renderBoard(current,graphProps,()=>run(()=>open(nodeId)))}</div>;
  return <main className="board graphWorkspace">
-  <header><h1>工作流总览</h1><button disabled={locked} onClick={()=>run(close)}>返回聊天 ×</button></header>
-  <div className="graphToolbar"><button disabled={locked} onClick={()=>run(()=>open(nodeId))}>返回草图</button><button disabled={locked} onClick={()=>run(async()=>{const id=crypto.randomUUID();await save({...contentRef.current,nodes:[...contentRef.current.nodes,{id,name:'新草图',kind:'unclassified',position:{x:(contentRef.current.nodes.length%3)*360,y:Math.floor(contentRef.current.nodes.length/3)*300}}]});select('node',id,true);})}>＋ 新建草图</button><details ref={menu} className="graphMore"><summary aria-label="更多工作流操作">更多</summary><div><button disabled={busy} onClick={()=>{menu.current?.removeAttribute('open');run(backup);}}>备份工作流</button><label className="graphImport">恢复备份<input type="file" accept="application/json,.json" disabled={locked} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)run(()=>importFile(f));}}/></label></div></details><span role="status">{opening.current?'正在打开草图…':busy||phase==='saving'?'正在保存…':pending?'保存待确认':phase==='dirty'?'待保存…':'已保存'} · {content.nodes.length} 张草图</span></div>
+  <header><h1>工作流总览</h1><button className={glass.lens} disabled={locked} onClick={()=>run(close)}>返回聊天 ×</button></header>
+  <div className="graphToolbar"><button className={glass.lens} disabled={locked} onClick={()=>run(()=>open(nodeId))}>返回草图</button><button className={`${glass.lens} ${glass.tinted}`} disabled={locked} onClick={()=>run(async()=>{const id=crypto.randomUUID();await save({...contentRef.current,nodes:[...contentRef.current.nodes,{id,name:'新草图',kind:'unclassified',position:{x:(contentRef.current.nodes.length%3)*360,y:Math.floor(contentRef.current.nodes.length/3)*300}}]});select('node',id,true);})}>＋ 新建草图</button><details ref={menu} className="graphMore"><summary className={glass.lens} aria-label="更多工作流操作">更多</summary><div><button disabled={busy} onClick={()=>{menu.current?.removeAttribute('open');run(backup);}}>备份工作流</button><label className="graphImport">恢复备份<input type="file" accept="application/json,.json" disabled={locked} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)run(()=>importFile(f));}}/></label></div></details><span role="status">{opening.current?'正在打开草图…':busy||phase==='saving'?'正在保存…':pending?'保存待确认':phase==='dirty'?'待保存…':'已保存'} · {content.nodes.length} 张草图</span></div>
   {error&&<div className="notice" role="alert">{error}</div>}
-  {pending&&<div className="notice">有未确认保存的工作流副本。<button disabled={phase==='saving'} onClick={()=>run(()=>queue.retry())}>重试保存</button><button disabled={busy} onClick={()=>{download(new Blob([JSON.stringify(pending)],{type:'application/json'}),'sketch-graph-pending.json');}}>下载本地副本</button><button disabled={busy} onClick={()=>{if(window.confirm('放弃未确认的图布局与关联，重新载入服务器版本？'))run(async()=>{recovery.clearPending(pending.request.mutationId);await loadGraph(true);});}}>载入服务器版本</button></div>}
-  {job&&<div className="notice">备份恢复尚未完成，已保留恢复任务。<button disabled={busy} onClick={()=>run(()=>continueImport(job))}>继续恢复</button><button disabled={busy} onClick={()=>{download(new Blob([JSON.stringify(job)],{type:'application/json'}),'sketch-graph-restore-task.json');}}>下载恢复任务</button><button disabled={busy} onClick={()=>{if(window.confirm('结束恢复任务？已恢复的节点保留，未完成节点可手动删除。'))run(async()=>{await recovery.clearImport(job.graph.mutationId);queue.reset(graphRef.current);setJob(null);});}}>结束恢复</button></div>}
+  {pending&&<div className="notice">有未确认保存的工作流副本。<button disabled={phase==='saving'} onClick={()=>run(()=>queue.retry())}>重试保存</button><button disabled={busy} onClick={()=>{download(new Blob([JSON.stringify(pending)],{type:'application/json'}),'sketch-graph-pending.json');}}>下载本地副本</button><button disabled={busy} onClick={()=>setConfirmation({
+   title:'载入服务器版本？',description:'未确认的图布局与关联将被放弃。',action:'载入服务器版本',
+   confirm:()=>run(async()=>{recovery.clearPending(pending.request.mutationId);await loadGraph(true);}),
+  })}>载入服务器版本</button></div>}
+  {job&&<div className="notice">备份恢复尚未完成，已保留恢复任务。<button disabled={busy} onClick={()=>run(()=>continueImport(job))}>继续恢复</button><button disabled={busy} onClick={()=>{download(new Blob([JSON.stringify(job)],{type:'application/json'}),'sketch-graph-restore-task.json');}}>下载恢复任务</button><button disabled={busy} onClick={()=>setConfirmation({
+   title:'结束恢复任务？',description:'已恢复的节点保留，未完成节点可手动删除。',action:'结束恢复',
+   confirm:()=>run(async()=>{await recovery.clearImport(job.graph.mutationId);queue.reset(graphRef.current);setJob(null);}),
+  })}>结束恢复</button></div>}
   <div className="graphBody"><div className="graphCanvas">
    {Canvas?<Canvas theme={appearance.theme} content={content} contentRef={contentRef} thumbnails={thumbnails} revisions={revisions}
     selected={selected} selectedNode={selectedNode} locate={locate?.id===selected?locate:null} layoutLocked={layoutLocked} locked={locked}
@@ -148,9 +157,13 @@ export function GraphWorkspace({loaded,renderBoard,registerClose}:{loaded:Loaded
     <div className="graphCanvasLoading" role="status">{canvasError?<><span>工作流视图加载失败</span><button onClick={()=>retryCanvas(value=>value+1)}>重试</button></>:'正在打开工作流…'}</div>}
   </div>
   {(edge||node)&&<aside className="graphSidebar">
-   {node&&<><h2>草图设置</h2><label>名称<input key={node.id+node.name} aria-label="草图名称" defaultValue={node.name} maxLength={120} disabled={locked} onBlur={e=>{if(e.target.value.trim()&&e.target.value.trim()!==node.name)changeNode({name:e.target.value.trim()});}}/></label><label>用途<select value={node.kind} disabled={locked} onChange={e=>changeNode({kind:e.target.value as GraphNode['kind']})}><option value="page">页面</option><option value="detail">细节</option><option value="unclassified">未分类</option></select></label><button disabled={locked} onClick={()=>run(()=>open(node.id))}>编辑草图</button>{node.id!=='root'&&<button disabled={locked} onClick={()=>{const count=content.edges.filter(e=>e.sourceNodeId===node.id||e.targetNodeId===node.id).length;if(window.confirm(`删除“${node.name}”及其 ${count} 条关联？请先备份需要的内容。`))run(()=>save({...contentRef.current,nodes:contentRef.current.nodes.filter(n=>n.id!==node.id),edges:contentRef.current.edges.filter(e=>e.sourceNodeId!==node.id&&e.targetNodeId!==node.id)}));}}>删除草图</button>}</>}
+   {node&&<><h2>草图设置</h2><label>名称<input key={node.id+node.name} aria-label="草图名称" defaultValue={node.name} maxLength={120} disabled={locked} onBlur={e=>{if(e.target.value.trim()&&e.target.value.trim()!==node.name)changeNode({name:e.target.value.trim()});}}/></label><label>用途<select value={node.kind} disabled={locked} onChange={e=>changeNode({kind:e.target.value as GraphNode['kind']})}><option value="page">页面</option><option value="detail">细节</option><option value="unclassified">未分类</option></select></label><button disabled={locked} onClick={()=>run(()=>open(node.id))}>编辑草图</button>{node.id!=='root'&&<button disabled={locked} onClick={()=>{const count=content.edges.filter(e=>e.sourceNodeId===node.id||e.targetNodeId===node.id).length;setConfirmation({
+    title:'删除草图？',description:`将删除“${node.name}”及其 ${count} 条关联。请先备份需要的内容。`,action:'删除草图',
+    confirm:()=>run(()=>save({...contentRef.current,nodes:contentRef.current.nodes.filter(n=>n.id!==node.id),edges:contentRef.current.edges.filter(e=>e.sourceNodeId!==node.id&&e.targetNodeId!==node.id)})),
+   });}}>删除草图</button>}</>}
    {edge&&<><h2>关联设置</h2><label>类型<select value={edge.type} disabled={locked} onChange={e=>run(()=>save({...contentRef.current,edges:contentRef.current.edges.map(v=>v.id===edge.id?{...v,type:e.target.value as GraphEdge['type']}:v)}))}><option value="navigation">页面跳转</option><option value="detail">细节展开</option></select></label><p>来源：{content.nodes.find(n=>n.id===edge.sourceNodeId)?.name}</p><p>目标：{content.nodes.find(n=>n.id===edge.targetNodeId)?.name}</p><label>关联说明<input key={edge.id+edge.label} defaultValue={edge.label} maxLength={200} disabled={locked} onBlur={e=>{if(e.target.value!==edge.label)run(()=>save({...contentRef.current,edges:contentRef.current.edges.map(v=>v.id===edge.id?{...v,label:e.target.value}:v)}));}}/></label><button disabled={locked} onClick={()=>{setLocate(edge);void flow.current?.fitView({nodes:[{id:edge.sourceNodeId}],maxZoom:1,duration:200});}}>定位来源</button><button disabled={locked} onClick={()=>run(async()=>{await open(edge.sourceNodeId);setRebind(edge);})}>重新绑定</button><button disabled={locked} onClick={()=>run(()=>save({...contentRef.current,edges:contentRef.current.edges.filter(e=>e.id!==edge.id)}))}>删除关联</button></>}
   </aside>}
   </div>
+  {confirmation&&<GlassConfirmation request={confirmation} onDismiss={()=>setConfirmation(null)}/>}
  </main>;
 }

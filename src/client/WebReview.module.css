@@ -1,19 +1,19 @@
 .webReview {
-  --line: var(--dsw-alias-border-l3, #dcdfe5);
-  --surface: var(--dsw-alias-bg-base, #fff);
-  --layer: var(--dsw-alias-bg-layer-1, #f5f6f9);
-  --ink: var(--dsw-alias-label-primary, #25272b);
-  --muted: var(--dsw-alias-label-secondary, #606673);
-  --accent: var(--dsw-alias-link, #4176e6);
+  --line: var(--glass-rim);
+  --surface: var(--glass-field);
+  --layer: var(--glass-pane);
+  --ink: var(--glass-color);
+  --muted: var(--glass-muted);
+  --accent: var(--glass-focus);
   position: absolute; inset: 0; z-index: 5;
   display: flex; flex-direction: column; min-width: 0;
   container: web-review / inline-size;
-  background: var(--surface); color: var(--ink); font: inherit; font-size: 13px;
+  background: var(--glass-wash); color: var(--ink); font: inherit; font-size: 13px;
 }
 .webReview header, .location, .composer, .statusRow, .webModes {
   display: flex; align-items: center; gap: 8px; min-width: 0;
 }
-.webReview header { padding: 8px 12px; border-bottom: 1px solid var(--line); gap: 14px }
+.webReview header { padding: 8px 12px; border-bottom: 1px solid var(--line); gap: 14px; background: var(--glass-pane); box-shadow: var(--glass-light) }
 .webReview header strong { font-size: 14px; font-weight: 600; white-space: nowrap }
 .webReview button, .webReview input {
   box-sizing: border-box; min-width: 0; font: inherit; color: inherit;
@@ -21,26 +21,23 @@
 }
 .webReview input { flex: 1; height: 34px; padding: 5px 10px }
 .webReview button { min-height: 32px; padding: 4px 10px; cursor: pointer; white-space: nowrap }
-.webReview button:hover:enabled { background: var(--layer) }
+.webReview button:hover:enabled { background-color: var(--glass-press) }
 .webReview :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 .webReview button:disabled { opacity: .5; cursor: default }
-.webModes { gap: 2px; padding: 2px; background: var(--layer); border-radius: 8px }
-.webModes button { background: transparent; border: 0; min-height: 28px; color: var(--muted) }
-.webModes button[aria-pressed=true] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 3px #0002 }
+.webModes { gap: 5px; padding: 2px; border-radius: 99px }
+.webModes button { min-height: 28px }
 .back { margin-inline-start: auto }
 .location { padding: 6px 12px; background: var(--layer); border-bottom: 1px solid var(--line) }
 .webViewport { position: relative; flex: 1; min-height: 0; overflow: hidden; background: white }
-.empty { height:100%; display:grid; place-items:center; padding-inline:16px; text-align:center; color:var(--muted); background:var(--layer) }
+.empty { height:100%; display:grid; place-items:center; padding-inline:16px; text-align:center; color:var(--muted); background:var(--glass-wash); overflow:auto }
 .emptyContent { max-width: 320px; overflow-wrap: anywhere }
 .emptyContent p { margin: 0 0 10px }
 .emptyContent p[role=status] { color: var(--ink); font-weight: 550 }
 .webViewport iframe, .webOverlay { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
 .webOverlay { touch-action: none; cursor: crosshair }
 .webOverlay ellipse { fill: color-mix(in srgb,var(--accent) 12%,transparent); stroke: var(--accent); stroke-width: 3; pointer-events: none }
-.webReview footer { padding: 8px 12px; border-top: 1px solid var(--line); display: grid; gap: 5px }
+.webReview footer { padding: 8px 12px; border-top: 1px solid var(--line); background: var(--glass-pane); box-shadow: var(--glass-light); display: grid; gap: 5px }
 .webReview footer label { font-weight: 550; font-size: 12px }
-.webReview button.primary { background: var(--dsw-alias-button-info-fill,#4176e6); border-color: transparent; color: var(--dsw-alias-label-primary-foreground,#fff) }
-.webReview button.primary:hover:enabled { background: var(--dsw-alias-button-info-hover,var(--accent)) }
 .statusRow { justify-content: space-between; flex-wrap: wrap; gap: 2px 8px }
 .statusRow small { font-size: 11px; line-height: 16px; color: var(--muted); overflow-wrap: anywhere }
 .statusRow [data-error=true] { color: var(--ink) }

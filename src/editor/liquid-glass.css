@@ -1,0 +1,151 @@
+/* Glass is applied to editor chrome. Document pixels, graph handles and exported
+   images are untouched. Refractive scopes stay small during drawing and panning. */
+#root .board {
+  background: var(--glass-wash);
+  color: var(--glass-color);
+}
+#root .board > header,
+#root .boardContext,
+#root .board > footer,
+#root .graphToolbar,
+#root .graphSidebar {
+  background: var(--glass-pane);
+  border-color: var(--glass-rim);
+}
+#root .board > header,
+#root .board > footer { box-shadow: var(--glass-light) }
+#root .boardContext .intent input,
+#root .graphSidebar :is(input, select),
+#root .graphToolRow :is(input, select),
+#root .copy textarea,
+#root .route select {
+  background: var(--glass-field);
+  border-color: var(--glass-rim);
+  color: var(--glass-color);
+  border-radius: 9px;
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--glass-rim) 28%, transparent);
+}
+#root :is(.save, .collaborationStatus, .graphPath, .graphToolbar > span, .editTitle small, .commentCard p) {
+  color: var(--glass-muted);
+}
+#root .graphPath > span:last-child { color: var(--glass-color) }
+#root .save:is(.error, .conflict) { color: var(--sketch-detail) }
+#root .save:is(.dirty, .saving) { color: var(--glass-focus) }
+
+#root :is(.graphLegend, .sketchGraphNode, .commentCard, .editPanel, .commentPopover, .moreMenu, .commentActions, .graphMore > div, .glassConfirm) {
+  background: var(--glass-pane);
+  border-color: var(--glass-rim);
+  color: var(--glass-color);
+  box-shadow: var(--glass-light), var(--glass-shadow);
+}
+#root .graphCanvas .react-flow {
+  --xy-background-color: transparent;
+  --xy-controls-button-background-color: transparent;
+  --xy-controls-button-background-color-hover: var(--glass-press);
+  --xy-controls-button-color: var(--glass-color);
+  --xy-controls-button-border-color: var(--glass-rim);
+  --xy-edge-label-color: var(--glass-color);
+  --xy-edge-label-background-color: var(--glass-base);
+  background: var(--glass-wash);
+}
+#root :is(.graphLegend, .graphCanvas .react-flow__controls) {
+  background: var(--glass-pane);
+  color: var(--glass-color);
+  border: 1px solid var(--glass-rim);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--glass-light), var(--glass-shadow);
+}
+#root .sketchGraphNode { border-radius: 16px }
+#root .sketchGraphNodeTitle { border-color: var(--glass-rim) }
+#root .sketchGraphNodeTitle span {
+  background: var(--glass-field);
+  color: var(--glass-muted);
+  border-radius: 20px;
+}
+#root .react-flow__node.selected .sketchGraphNode { outline-color: var(--glass-focus) }
+#root .graphSidebar {
+  border-color: var(--glass-rim);
+  box-shadow: inset 1px 0 0 var(--glass-top);
+}
+#root .graphSidebar button {
+  border-radius: 999px;
+  background: var(--glass-button);
+  border-color: var(--glass-rim);
+  color: var(--glass-color);
+  box-shadow: var(--glass-light), var(--glass-shadow);
+}
+#root .graphSidebar button:hover:enabled { background: var(--glass-press) }
+#root .commentCard { border-radius: 12px }
+#root .commentCard.active { box-shadow: var(--glass-light), inset 3px 0 0 var(--glass-focus) }
+#root .commentCard .commentHeading { color: var(--glass-color) }
+#root .commentOverlay .commentMarker:not(.active) {
+  background: var(--glass-pane);
+  box-shadow: var(--glass-light), var(--glass-shadow);
+}
+#root :is(.editPanel, .advice) { border-color: var(--glass-rim) }
+#root .editPanel { box-shadow: var(--glass-light) }
+#root .editTitle small {
+  opacity: 1;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--glass-field);
+}
+#root .editBody p { opacity: 1; color: var(--glass-muted) }
+#root .editComparison figcaption { color: var(--glass-muted) }
+
+#root :is(.commentPopover, .moreMenu, .commentActions, .graphMore > div, .glassConfirm) {
+  border: 1px solid var(--glass-rim);
+  border-radius: 16px;
+  box-shadow: var(--glass-light), var(--glass-float-shadow);
+}
+#root :is(.moreMenu fieldset > button, .commentActions > button) { background: transparent }
+#root :is(.moreMenu fieldset > button, .commentActions > button):hover { background: var(--glass-press) }
+#root :is(.moreMenu, .commentActions, .commentPopover, .glassConfirm) {
+  backdrop-filter: blur(8px) saturate(1.2);
+}
+#root :is(.moreMenu:popover-open, .commentActions:popover-open, .commentPopover, .glassConfirm:open) {
+  animation: rise-glass .3s var(--glass-spring) both;
+}
+#root .moreMenu { transform-origin: bottom right }
+@keyframes rise-glass {
+  from { opacity: 0; scale: .95 .91; translate: 0 5px }
+  65% { opacity: 1 }
+  to { opacity: 1; scale: 1; translate: 0 }
+}
+
+/* Excalidraw's tools keep their native input, shortcut and selection behavior. */
+#root .canvas .excalidraw {
+  --island-bg-color: var(--glass-base);
+  --popup-bg-color: var(--glass-base);
+}
+#root .canvas .excalidraw :is(.App-toolbar, .App-menu_top .Island, .dropdown-menu-container, .Dialog__content) {
+  background: var(--glass-pane);
+  border-radius: 14px;
+  box-shadow: var(--glass-light), var(--glass-shadow);
+}
+#root .canvas .excalidraw .App-toolbar {
+  backdrop-filter: blur(5px);
+  backdrop-filter: var(--glass-edge-optics);
+}
+#root .canvas .excalidraw .App-toolbar .ToolIcon__icon {
+  border-radius: 10px;
+  transition: scale .32s var(--glass-spring);
+}
+#root .canvas .excalidraw .App-toolbar .ToolIcon:active .ToolIcon__icon { scale: .93 1.055 }
+
+.glassConfirm {
+  width: min(380px, calc(100% - 30px));
+  padding: 18px;
+}
+.glassConfirm::backdrop { background: #14203d69 }
+.glassConfirm h2 { margin: 0 0 8px; font-size: 16px }
+.glassConfirm p { margin: 0; color: var(--glass-muted); overflow-wrap: anywhere }
+.glassConfirm form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px }
+.glassConfirm button { min-height: 32px; padding: 4px 12px; font: inherit; cursor: pointer }
+
+@media (prefers-reduced-motion: reduce) {
+  #root :is(.moreMenu:popover-open, .commentActions:popover-open, .commentPopover, .glassConfirm:open) { animation: none }
+  #root .canvas .excalidraw .App-toolbar .ToolIcon__icon { transition: none }
+  #root .canvas .excalidraw .App-toolbar .ToolIcon:active .ToolIcon__icon { scale: none }
+}
