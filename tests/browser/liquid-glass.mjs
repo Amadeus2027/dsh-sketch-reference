@@ -66,6 +66,7 @@ try{
     if(variant==='after'){
      const toolbar=editor.locator('.canvas .excalidraw .App-toolbar').first();
      await expect(toolbar).toHaveAttribute('data-glass-ready','');
+     await expect(toolbar.locator('canvas')).toHaveCSS('filter','none');
      await expect.poll(()=>toolbar.locator('canvas').evaluate((layer,theme)=>{
       const rgba=layer.getContext('2d').getImageData(layer.width>>1,layer.height>>1,1,1).data;
       return rgba[3]>100&&(theme==='dark'?rgba[0]<126:rgba[0]>155);
