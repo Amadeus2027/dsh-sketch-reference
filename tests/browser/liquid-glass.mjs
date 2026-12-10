@@ -244,6 +244,9 @@ try{
  await nativeInput.press('Enter');
  await editor.getByRole('button',{name:'预览修改',exact:true}).click({timeout:35000});
  await expect(editor.getByRole('img',{name:'修改后草图，实线标出新增和变化元素'})).toBeVisible();
+ if(variant==='after'){
+  await expect(editor.getByRole('button',{name:'确认应用修改',exact:true})).toBeInViewport({ratio:1});
+ }
  await capture('proposal');
  assert.equal((await call('drawing/get',owner,{sessionId})).drawing.revision,current);
  await editor.getByRole('button',{name:'修改提议 ⌃',exact:true}).click();

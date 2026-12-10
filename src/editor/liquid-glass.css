@@ -118,13 +118,19 @@
   box-shadow: var(--glass-light), var(--glass-shadow);
 }
 #root .editPanel {
+  display: flex;
+  flex-direction: column;
   margin: 2px var(--glass-inset) 4px;
   padding: 7px 9px;
   border: 1px solid var(--glass-tile-rim);
   border-radius: var(--glass-tile-radius);
   background: var(--glass-tile);
   box-shadow: var(--glass-tile-shadow);
+  overflow: hidden;
 }
+#root .editTitle, #root .editReplacement { flex: none }
+#root .editBody { display: flex; flex-direction: column; min-height: 0 }
+#root .editContent { min-height: 0; overflow: auto; overscroll-behavior: contain }
 #root .editTitle > small:empty { display: none }
 #root .editTitle small {
   opacity: 1;
@@ -138,8 +144,14 @@
 #root .editPlan ol { margin: 4px 0; padding-inline-start: 20px }
 #root .editComparison figure { padding: 5px; border: 1px solid var(--glass-tile-rim); border-radius: var(--glass-inner-radius); background: var(--glass-well) }
 #root .editComparison figcaption { padding: 2px 5px; color: var(--glass-color); font-weight: 600 }
-#root .editComparison img { border-radius: 10px; height: clamp(104px, 17vh, 160px) }
-#root .editBody > .commentTools { margin: 6px 0 0 }
+#root .editComparison img { border-radius: 10px; height: clamp(90px, 13vh, 128px) }
+#root .editBody > .commentTools { flex: none; margin: 6px 0 0; padding: 3px 0; border-top: 1px solid var(--glass-tile-rim) }
+#root .editPanel > [role=alert] { flex: none; max-height: 96px; overflow: auto }
+
+@media (min-width: 560px) {
+  #root .editPlan ol { columns: 2; column-gap: 22px }
+  #root .editPlan li { break-inside: avoid }
+}
 
 #root :is(.commentPopover, .moreMenu, .commentActions, .graphMore > div, .glassConfirm) {
   border: 1px solid var(--glass-rim);

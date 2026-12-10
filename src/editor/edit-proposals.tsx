@@ -66,6 +66,7 @@ export function EditPanel({state,disabled,uncertain,onPreview,onApply,onReload,c
   <div className="editTitle"><button className={glass.lens} aria-expanded={open} disabled={!proposal} onClick={()=>{if(proposal)setDisclosure({id:proposal.id,open:!open});}}><span>修改提议 {open?'⌃':'⌄'}</span></button><span>{proposal?.summary}</span><small>{proposal?proposalLabel(proposal,currentRevision,dirty,!!preview):''}</small><button disabled={blocked} onClick={()=>void refresh()}>刷新提议</button></div>
   {proposal?.status==='pending'&&proposal.supersedesProposalId&&<p className="editReplacement" role="status">已取代上一份待确认提议</p>}
   {open&&proposal&&<div className="editBody">
+   <div className="editContent">
    <div className={`editPlan ${glass.tile}`}>
    <p>{proposal.status==='applied'?'这是曾应用的修改记录，可能已被撤销或继续编辑；请以当前画板为准。':proposal.status==='dismissed'?'这条提议已忽略，没有应用到画板。':stale?'草图或用途已变化，请让 Agent 重新读取后提议。旧提议不能覆盖当前画板。':'仅在点击确认后修改画板。可用原生撤销或修改前备份恢复。'}</p>
    <ol>{proposal.operations.map((op,i)=><li key={i}>{describeOperation(op)}</li>)}</ol>
@@ -74,6 +75,7 @@ export function EditPanel({state,disabled,uncertain,onPreview,onApply,onReload,c
     <figure><figcaption>修改前 · 虚线定位</figcaption><img src={images.before} alt="修改前草图，虚线标出受影响元素"/></figure>
     <figure><figcaption>{proposal.status==='applied'&&!uncertain?'曾应用的提议效果（历史）':'修改后 · 尚未应用'}</figcaption><img src={images.after} alt="修改后草图，实线标出新增和变化元素"/></figure>
    </div></>}
+   </div>
    <div className="commentTools">
     {proposal.status==='pending'&&!uncertain&&<button className={glass.lens} disabled={blocked||stale||!available} onClick={()=>void run(async()=>{const value=await onPreview(proposal);if(alive.current&&selected.current===proposal.id)setPrepared({id:proposal.id,preview:value});})}>预览修改</button>}
     {preview&&(proposal.status==='pending'||uncertain)&&<button className={`primary ${glass.lens} ${glass.tinted}`} disabled={blocked||!available||!!stale&&!uncertain} onClick={()=>void run(async()=>{await onApply(proposal,preview);if(alive.current){setMessage('修改已保存，可使用 Excalidraw 撤销。');void refresh();}})}><span>{uncertain?'重试确认修改':'确认应用修改'}</span></button>}
