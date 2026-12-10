@@ -1,18 +1,39 @@
 // Fixed-version DSH/React test inspection. Production exposes no test globals.
-export async function prepareHost(page,url,{expectSketch=true}={}){
+import {expect} from '@playwright/test';
+
+export async function prepareHost(page,url,{expectSketch=true,softwareRendering=false}={}){
+ // DSH's onboarding and workspace popovers can keep animating under SwiftShader.
+ // Use DOM activation after visibility and enabled checks only for these native
+ // controls. Even a forced coordinate click can miss the moving picker button.
+ const hostClick=async(button,timeout=2000)=>{
+  if(!softwareRendering)return button.click({timeout});
+  await expect(button).toBeVisible({timeout:10000});
+  await expect(button).toBeEnabled({timeout:10000});
+  await button.evaluate(element=>element.click());
+ };
  await page.goto(url);
  for(let i=0;i<5;i++){
   await page.waitForTimeout(300);
-  for(const name of [/^(Continue|继续)$/,/^(Configure later|稍后配置)$/]){const b=page.getByRole('button',{name});if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false))await b.click({timeout:2000}).catch(async error=>{if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false))throw error;});}
+  for(const name of [/^(Continue|继续)$/,/^(Configure later|稍后配置)$/]){const b=page.getByRole('button',{name});if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false))await hostClick(b).catch(async error=>{if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false))throw error;});}
   // Current hosts use a dismissible account dialog instead of Configure later.
   if(await page.getByText('Get started',{exact:true}).isVisible().catch(()=>false)){
-   const close=page.getByRole('button',{name:'Close',exact:true});if(await close.isVisible())await close.click();
+   const close=page.getByRole('button',{name:'Close',exact:true});if(await close.isVisible())await hostClick(close,30000);
   }
  }
  const choose=page.getByRole('button',{name:'Choose workspace',exact:true});
  if(await choose.isVisible()){
-  await choose.click();const existing=page.getByRole('menuitem',{name:'dsh-sketch-reference',exact:true});await existing.waitFor({state:'visible',timeout:1000}).catch(()=>{});
-  if(await existing.isVisible())await existing.click();else{await page.getByRole('button',{name:'Edit path',exact:true}).click();const path=page.getByRole('textbox',{name:'Edit path',exact:true});await path.fill(process.cwd());await path.press('Enter');await page.getByRole('button',{name:'Open',exact:true}).click();}
+  await hostClick(choose,30000);
+  const existing=page.getByRole('menuitem',{name:'dsh-sketch-reference',exact:true});
+  const edit=page.getByRole('button',{name:'Edit path',exact:true});
+  if(softwareRendering)await existing.or(edit).first().waitFor({state:'visible',timeout:10000});
+  else await existing.waitFor({state:'visible',timeout:1000}).catch(()=>{});
+  if(await existing.isVisible())await hostClick(existing,30000);else{
+   await hostClick(edit,30000);
+   const path=page.getByRole('textbox',{name:'Edit path',exact:true});
+   await path.fill(process.cwd());await path.press('Enter');
+   await hostClick(page.getByRole('button',{name:'Open',exact:true}),30000);
+   if(softwareRendering)await page.getByText('Select Workspace Directory',{exact:true}).waitFor({state:'hidden',timeout:10000});
+  }
  }
  if(expectSketch)await page.getByRole('button',{name:'打开手绘参考板'}).waitFor();
 }

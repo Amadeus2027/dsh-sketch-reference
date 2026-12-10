@@ -31,7 +31,7 @@ try{
  const page=await context.newPage();
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
- await prepareHost(page,url);
+ await prepareHost(page,url,{softwareRendering:true});
  const sessionId=await hostContext(page,'create',workspace);
  const nativeInput=page.locator('[contenteditable=true]');
  await nativeInput.fill('保留原生聊天草稿');
