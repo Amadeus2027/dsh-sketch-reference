@@ -73,19 +73,19 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
   <header>
    <strong>网页批注</strong>
    {/* Mount the glass with the panel so its first frame can run while HTML loads. */}
-   <div className={css.webModes} role="group" aria-label="预览模式">
-    <button className={glass.lens} type="button" aria-pressed={!marking} disabled={!page} onClick={()=>setMarking(false)}>浏览</button>
+   <div className={`${css.webModes} ${glass.tray}`} role="group" aria-label="预览模式">
+    <button className={css.browse} type="button" aria-pressed={!marking} disabled={!page} onClick={()=>setMarking(false)}>浏览</button>
     <button className={glass.lens} type="button" aria-pressed={marking} disabled={!loaded||busy} onClick={()=>setMarking(true)}>圈选区域</button>
    </div>
    <button className={`${css.back} ${glass.lens}`} onClick={onBack}>返回草图</button>
   </header>
-  <form className={css.location} data-sketch-glass-backdrop onSubmit={e=>{e.preventDefault();void open();}}>
+  <form className={`${css.location} ${glass.tile}`} data-sketch-glass-backdrop onSubmit={e=>{e.preventDefault();void open();}}>
    <input aria-label="工作区 HTML 路径" placeholder="例如 index.html 或 pages/home.html" autoFocus={!draft.path} value={pathInput} maxLength={512} disabled={busy}
     onChange={e=>setPathInput(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'&&editingPath){e.preventDefault();cancelPath();}}}/>
    {editingPath&&<button type="button" aria-label="取消更改路径" disabled={busy} onClick={cancelPath}>取消</button>}
    <button className={glass.lens} disabled={busy||!pathInput.trim()}><span>{busy?'读取中…':page?.path===pathInput?'刷新网页':'打开网页'}</span></button>
   </form>
-  <div className={css.webViewport}>{page&&<iframe key={page.revision} ref={frame} sandbox="allow-same-origin" referrerPolicy="no-referrer" title="网页排版预览" srcDoc={page.html} onLoad={previewLoaded}/>}
+  <div className={`${css.webViewport} ${glass.tile}`}>{page&&<iframe key={page.revision} ref={frame} sandbox="allow-same-origin" referrerPolicy="no-referrer" title="网页排版预览" srcDoc={page.html} onLoad={previewLoaded}/>}
    {!page&&<div className={css.empty}>
     <div className={css.emptyContent}>
      <p role="status">{busy?'正在处理…':error||'输入当前工作区的 HTML 文件路径'}</p>
@@ -95,7 +95,7 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
    </div>}
    {marking&&<WebRegionSelector saved={saved} disabled={busy} onSelect={select}/>}
   </div>
-  {page&&<footer>
+  {page&&<footer className={glass.tile}>
    <label htmlFor="web-review-note">修改意见</label>
    <form className={css.composer} onSubmit={event=>{event.preventDefault();if(canSubmit)void submit();}}>
     <input ref={note} id="web-review-note" value={draft.note} maxLength={1500} disabled={busy} onChange={e=>setDraft({...draft,note:e.target.value})} placeholder="例如：把圈出的搜索框移到右侧"/>

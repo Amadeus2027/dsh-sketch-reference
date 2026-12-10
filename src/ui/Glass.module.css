@@ -1,5 +1,14 @@
 /* Shared between the installed DSH shell and the separate editor document. */
 .theme {
+  --glass-ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --glass-inset: 10px;
+  --glass-tile-radius: 22px;
+  --glass-inner-radius: 14px;
+  --glass-workspace: radial-gradient(ellipse at 12% 0%, #dbe9fd, transparent 66%), radial-gradient(ellipse at 100% 100%, #dedcf7, transparent 60%), #edf0f6;
+  --glass-tile: linear-gradient(160deg, #ffffffdf, #f4f7fcc4);
+  --glass-tile-rim: #ffffffb8;
+  --glass-tile-shadow: inset 0 1px 0 #fffd, 0 1px 2px #243c6612, 0 5px 18px #314c721b;
+  --glass-well: #586e9e13;
   --glass-tint: #fff;
   --glass-tool-surface: #f2f2f5;
   --glass-base: #ececef;
@@ -24,6 +33,11 @@
   --glass-spring: cubic-bezier(.24, 1.65, .41, 1);
 }
 .theme[data-glass-theme=dark], :global(:root[data-theme=dark]) .theme {
+  --glass-workspace: radial-gradient(ellipse at 12% 0%, #232d45, transparent 66%), radial-gradient(ellipse at 100% 100%, #2c2441, transparent 60%), #151720;
+  --glass-tile: linear-gradient(160deg, #3a4152bf, #242735e8);
+  --glass-tile-rim: #c1caff2a;
+  --glass-tile-shadow: inset 0 1px 0 #fff2, 0 1px 2px #0004, 0 5px 18px #0004;
+  --glass-well: #0c102a53;
   --glass-tint: #282828;
   --glass-tool-surface: #343439;
   --glass-base: #1d1d20;
@@ -42,6 +56,18 @@
   --glass-press: #ffffff22;
   --glass-shadow: 0 2px 8px #060a126b, 0 1px 2px #0a132566;
   --glass-float-shadow: 0 18px 48px #060a14a8, 0 3px 10px #0207127a;
+}
+.tile {
+  border: 1px solid var(--glass-tile-rim);
+  border-radius: var(--glass-tile-radius);
+  background: var(--glass-tile);
+  box-shadow: var(--glass-tile-shadow);
+}
+.tray {
+  border: 1px solid var(--glass-tile-rim);
+  border-radius: 999px;
+  background: var(--glass-tile);
+  box-shadow: var(--glass-tile-shadow);
 }
 .theme .lens, .lens.theme {
   background: var(--glass-button);
@@ -82,6 +108,7 @@
   .theme .lens:active:not(:disabled):not([data-glass-ready]), .lens.theme:active:not(:disabled):not([data-glass-ready]) { scale: none }
 }
 @media (forced-colors: active) {
+  .tile, .tray { background: Canvas; border-color: CanvasText; box-shadow: none }
   .theme .lens, .lens.theme {
     backdrop-filter: none;
     background: ButtonFace;

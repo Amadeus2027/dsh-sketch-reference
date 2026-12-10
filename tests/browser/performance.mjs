@@ -5,14 +5,16 @@ import {mkdir,writeFile,stat,readFile} from 'node:fs/promises';
 import {prepareHost,hostContext,editorFrame,installEditorInspection} from '../fixtures/browser-session.mjs';
 const url=process.env.DSH_SMOKE_URL;if(!url)throw new Error('Dedicated local DSH URL required');
 const label=process.env.DSH_PERF_LABEL??'current';if(!/^[a-z0-9-]+$/.test(label))throw new Error('Invalid label');
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'/usr/bin/chromium',args:['--no-sandbox','--enable-precise-memory-info']});
-const report={label,date:new Date().toISOString(),viewport:{width:1600,height:1000},sceneElements:250,framesPerGesture:50,realModelCalls:0,saveRequestMs:[],measurements:[]};
+const softwareRendering=process.env.DSH_PERF_SOFTWARE_GL==='1';
+const softwareFlags=softwareRendering?['--enable-unsafe-swiftshader','--use-angle=swiftshader']:[];
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'/usr/bin/chromium',args:['--no-sandbox','--enable-precise-memory-info',...softwareFlags]});
+const report={label,date:new Date().toISOString(),softwareRendering,viewport:{width:1600,height:1000},sceneElements:250,framesPerGesture:50,realModelCalls:0,saveRequestMs:[],measurements:[]};
 try{
  const context=await browser.newContext({viewport:report.viewport,acceptDownloads:true});await context.addInitScript(installEditorInspection);const page=await context.newPage();page.setDefaultTimeout(20000);
  const expectedClient=await readFile(process.env.DSH_PERF_CLIENT??'lib/client.js','utf8');let clientVerified=false;page.on('response',async response=>{if(new URL(response.url()).pathname.startsWith('/plugins/')){const source=await response.text().catch(()=>null);if(source?.includes(expectedClient))clientVerified=true;}});
  const saveStarted=new Map();page.on('response',response=>{const start=saveStarted.get(response.request());if(start!==undefined&&response.status()===200)report.saveRequestMs.push(performance.now()-start);});
  let editorRequests=0,saveCalls=0,modelCalls=0;page.on('request',r=>{if(r.url().includes('/sketch-reference-assets/'))editorRequests++;if(r.url().endsWith('/drawing/save')){saveCalls++;saveStarted.set(r,performance.now());}if(r.url().endsWith('/advice/generate'))modelCalls++;});
- await prepareHost(page,url);await hostContext(page,'create',process.cwd()).catch(e=>{if(!e.message.includes('Execution context was destroyed'))throw e;});await page.getByRole('button',{name:'打开手绘参考板'}).waitFor();
+ await prepareHost(page,url,{softwareRendering});await hostContext(page,'create',process.cwd()).catch(e=>{if(!e.message.includes('Execution context was destroyed'))throw e;});await page.getByRole('button',{name:'打开手绘参考板'}).waitFor();
  assert(clientVerified,'Browser client must match the installed artifact');report.clientArtifactVerified=true;
  report.editorRequestsBeforeOpen=editorRequests;assert.equal(editorRequests,0);
  report.rendererHeapBeforeOpen=await page.evaluate(()=>performance.memory?.usedJSHeapSize??null);
@@ -20,10 +22,12 @@ try{
  let started=performance.now();await page.getByRole('button',{name:'打开手绘参考板'}).click();let frame=await editorFrame(page);
  await frame.waitForFunction(()=>{try{return !!window.__sketchEditor();}catch{return false;}});await frame.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  report.firstOpenMs=performance.now()-started;report.editorRequestsAfterOpen=editorRequests;
+ if(softwareRendering)await frame.locator('.canvas .App-toolbar[data-glass-ready]').first().waitFor();
  const area=await frame.evaluate(()=>{const r=document.querySelector('.canvas').getBoundingClientRect();return {width:r.width,height:r.height,viewportHeight:innerHeight};});report.canvas=area;
  // Fixed valid Excalidraw elements; seeded identically in both installed versions.
  await frame.evaluate(()=>{const api=window.__sketchEditor(),base={type:'rectangle',angle:0,strokeColor:'#1e1e1e',backgroundColor:'transparent',fillStyle:'solid',strokeWidth:1,strokeStyle:'solid',roughness:1,opacity:100,groupIds:[],frameId:null,roundness:null,seed:1,isDeleted:false,boundElements:null,updated:1,link:null,locked:false};api.updateScene({elements:Array.from({length:250},(_,i)=>({...base,id:'perf-'+i,x:(i%15)*75,y:Math.floor(i/15)*55,width:60,height:40,version:1,versionNonce:i+1}))});});
  await frame.getByRole('status').filter({hasText:'已保存'}).waitFor();await page.waitForTimeout(1000);
+ report.webglSurfaces=await frame.locator('[data-glass-ready]:visible').count();
  for(const gesture of ['pan','edit']){
   const saves=saveCalls;
   const result=await frame.evaluate(async gesture=>{

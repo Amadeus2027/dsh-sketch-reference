@@ -147,7 +147,7 @@ export function GraphWorkspace({loaded,renderBoard,registerClose}:{loaded:Loaded
    title:'结束恢复任务？',description:'已恢复的节点保留，未完成节点可手动删除。',action:'结束恢复',
    confirm:()=>run(async()=>{await recovery.clearImport(job.graph.mutationId);queue.reset(graphRef.current);setJob(null);}),
   })}>结束恢复</button></div>}
-  <div className="graphBody"><div className="graphCanvas">
+  <div className="graphBody"><div className={`graphCanvas ${glass.tile}`}>
    {Canvas?<Canvas theme={appearance.theme} content={content} contentRef={contentRef} thumbnails={thumbnails} revisions={revisions}
     selected={selected} selectedNode={selectedNode} locate={locate?.id===selected?locate:null} layoutLocked={layoutLocked} locked={locked}
     onInit={instance=>{flow.current=instance;}} layout={layout} checkpoint={checkpoint}
@@ -157,11 +157,25 @@ export function GraphWorkspace({loaded,renderBoard,registerClose}:{loaded:Loaded
     <div className="graphCanvasLoading" role="status">{canvasError?<><span>工作流视图加载失败</span><button onClick={()=>retryCanvas(value=>value+1)}>重试</button></>:'正在打开工作流…'}</div>}
   </div>
   {(edge||node)&&<aside className="graphSidebar">
-   {node&&<><h2>草图设置</h2><label>名称<input key={node.id+node.name} aria-label="草图名称" defaultValue={node.name} maxLength={120} disabled={locked} onBlur={e=>{if(e.target.value.trim()&&e.target.value.trim()!==node.name)changeNode({name:e.target.value.trim()});}}/></label><label>用途<select value={node.kind} disabled={locked} onChange={e=>changeNode({kind:e.target.value as GraphNode['kind']})}><option value="page">页面</option><option value="detail">细节</option><option value="unclassified">未分类</option></select></label><button disabled={locked} onClick={()=>run(()=>open(node.id))}>编辑草图</button>{node.id!=='root'&&<button disabled={locked} onClick={()=>{const count=content.edges.filter(e=>e.sourceNodeId===node.id||e.targetNodeId===node.id).length;setConfirmation({
+   {node&&<><section className={`graphSettings ${glass.tile}`} aria-labelledby="graph-node-settings">
+    <h2 id="graph-node-settings">草图设置</h2>
+    <label>名称<input key={node.id+node.name} aria-label="草图名称" defaultValue={node.name} maxLength={120} disabled={locked} onBlur={e=>{if(e.target.value.trim()&&e.target.value.trim()!==node.name)changeNode({name:e.target.value.trim()});}}/></label>
+    <label>用途<select value={node.kind} disabled={locked} onChange={e=>changeNode({kind:e.target.value as GraphNode['kind']})}><option value="page">页面</option><option value="detail">细节</option><option value="unclassified">未分类</option></select></label>
+   </section><div className={`graphInspectorActions ${glass.tile}`} role="group" aria-label="草图操作">
+    <button disabled={locked} onClick={()=>run(()=>open(node.id))}>编辑草图</button>{node.id!=='root'&&<button className="graphDelete" disabled={locked} onClick={()=>{const count=content.edges.filter(e=>e.sourceNodeId===node.id||e.targetNodeId===node.id).length;setConfirmation({
     title:'删除草图？',description:`将删除“${node.name}”及其 ${count} 条关联。请先备份需要的内容。`,action:'删除草图',
     confirm:()=>run(()=>save({...contentRef.current,nodes:contentRef.current.nodes.filter(n=>n.id!==node.id),edges:contentRef.current.edges.filter(e=>e.sourceNodeId!==node.id&&e.targetNodeId!==node.id)})),
-   });}}>删除草图</button>}</>}
-   {edge&&<><h2>关联设置</h2><label>类型<select value={edge.type} disabled={locked} onChange={e=>run(()=>save({...contentRef.current,edges:contentRef.current.edges.map(v=>v.id===edge.id?{...v,type:e.target.value as GraphEdge['type']}:v)}))}><option value="navigation">页面跳转</option><option value="detail">细节展开</option></select></label><p>来源：{content.nodes.find(n=>n.id===edge.sourceNodeId)?.name}</p><p>目标：{content.nodes.find(n=>n.id===edge.targetNodeId)?.name}</p><label>关联说明<input key={edge.id+edge.label} defaultValue={edge.label} maxLength={200} disabled={locked} onBlur={e=>{if(e.target.value!==edge.label)run(()=>save({...contentRef.current,edges:contentRef.current.edges.map(v=>v.id===edge.id?{...v,label:e.target.value}:v)}));}}/></label><button disabled={locked} onClick={()=>{setLocate(edge);void flow.current?.fitView({nodes:[{id:edge.sourceNodeId}],maxZoom:1,duration:200});}}>定位来源</button><button disabled={locked} onClick={()=>run(async()=>{await open(edge.sourceNodeId);setRebind(edge);})}>重新绑定</button><button disabled={locked} onClick={()=>run(()=>save({...contentRef.current,edges:contentRef.current.edges.filter(e=>e.id!==edge.id)}))}>删除关联</button></>}
+   });}}>删除草图</button>}</div></>}
+   {edge&&<><section className={`graphSettings ${glass.tile}`} aria-labelledby="graph-edge-settings">
+    <h2 id="graph-edge-settings">关联设置</h2>
+    <label>类型<select value={edge.type} disabled={locked} onChange={e=>run(()=>save({...contentRef.current,edges:contentRef.current.edges.map(v=>v.id===edge.id?{...v,type:e.target.value as GraphEdge['type']}:v)}))}><option value="navigation">页面跳转</option><option value="detail">细节展开</option></select></label>
+    <dl className="graphEndpoints"><div><dt>来源</dt><dd>{content.nodes.find(n=>n.id===edge.sourceNodeId)?.name}</dd></div><div><dt>目标</dt><dd>{content.nodes.find(n=>n.id===edge.targetNodeId)?.name}</dd></div></dl>
+    <label>关联说明<input key={edge.id+edge.label} defaultValue={edge.label} maxLength={200} disabled={locked} onBlur={e=>{if(e.target.value!==edge.label)run(()=>save({...contentRef.current,edges:contentRef.current.edges.map(v=>v.id===edge.id?{...v,label:e.target.value}:v)}));}}/></label>
+   </section><div className={`graphInspectorActions ${glass.tile}`} role="group" aria-label="关联操作">
+    <button disabled={locked} onClick={()=>{setLocate(edge);void flow.current?.fitView({nodes:[{id:edge.sourceNodeId}],maxZoom:1,duration:200});}}>定位来源</button>
+    <button disabled={locked} onClick={()=>run(async()=>{await open(edge.sourceNodeId);setRebind(edge);})}>重新绑定</button>
+    <button className="graphDelete" disabled={locked} onClick={()=>run(()=>save({...contentRef.current,edges:contentRef.current.edges.filter(e=>e.id!==edge.id)}))}>删除关联</button>
+   </div></>}
   </aside>}
   </div>
   {confirmation&&<GlassConfirmation request={confirmation} onDismiss={()=>setConfirmation(null)}/>}

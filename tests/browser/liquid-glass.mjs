@@ -214,6 +214,15 @@ try{
  await expect(editor.locator('.sketchGraphPreview img')).toHaveCount(3);
  await capture('graph');
  if(variant==='after'){
+  await page.setViewportSize({width:390,height:844});
+  const graph=editor.locator('.graphBody');
+  await expect.poll(()=>graph.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await expect.poll(()=>editor.locator('.graphCanvas').evaluate(el=>el.clientHeight)).toBeGreaterThan(220);
+  await expect(editor.getByRole('button',{name:'编辑草图',exact:true})).toBeVisible();
+  await editor.getByRole('button',{name:'查看全图',exact:true}).click();
+  await expect(editor.locator('.graphToolbar [role="status"]')).toContainText('已保存');
+  await frame.screenshot({path:join(output,'graph-dark-narrow.png'),animations:'disabled'});
+  await page.setViewportSize({width:1500,height:960});
   const remove=editor.getByRole('button',{name:'删除草图',exact:true});
   await remove.click();
   const confirmation=editor.getByRole('dialog',{name:'删除草图？'});
@@ -261,6 +270,11 @@ try{
  await expect.poll(()=>review.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  await review.screenshot({path:join(output,'web-dark-narrow.png'),animations:'disabled'});
  await review.getByRole('button',{name:'返回草图'}).click();
+ if(variant==='after'){
+  await expect.poll(()=>editor.locator('.canvas').evaluate(el=>el.clientHeight)).toBeGreaterThan(400);
+  await expect.poll(()=>editor.locator('.actions').evaluate(el=>el.getBoundingClientRect().right<=innerWidth)).toBe(true);
+  await frame.screenshot({path:join(output,'board-dark-narrow.png'),animations:'disabled'});
+ }
  await editor.getByRole('button',{name:'返回聊天 ×'}).click();
  await expect(frame).toHaveCount(0);
  assert.deepEqual(errors,[]);

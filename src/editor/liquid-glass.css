@@ -1,29 +1,43 @@
 /* Glass is applied to editor chrome. Backdrop scopes are set per surface and
    stay fixed during viewport movement. Drawing, graph handles and exports are untouched. */
 #root .board {
-  background: var(--glass-wash);
+  background: var(--glass-workspace);
+  color: var(--glass-color);
+  font-family: var(--glass-ui-font);
+}
+#root .board > header,
+#root .boardContext, #root .board > footer { background: transparent; border-color: transparent }
+#root .board h1 { font-size: 17px; font-weight: 650; letter-spacing: -.025em }
+#root .board > header { padding-inline: calc(var(--glass-inset) + 4px) }
+#root .board:not(.graphWorkspace) > .canvas {
+  margin: 3px var(--glass-inset) 0;
+  border: 1px solid var(--glass-tile-rim);
+  border-radius: var(--glass-tile-radius);
+  box-shadow: var(--glass-tile-shadow);
+}
+#root .board > footer { padding: 6px var(--glass-inset) 9px }
+#root .actions { padding: 3px; gap: 4px }
+/* Quiet actions share the tray's material and avoid separate optical layers. */
+#root .trayAction {
+  border-color: transparent;
+  border-radius: 999px;
+  background: transparent;
   color: var(--glass-color);
 }
-#root .board > header,
-#root .boardContext,
-#root .board > footer,
-#root .graphToolbar,
-#root .graphSidebar {
-  background: var(--glass-pane);
-  border-color: var(--glass-rim);
+#root .trayAction:hover:enabled, #root .trayAction[aria-expanded=true] { background: var(--glass-press) }
+#root .boardContext .intent input {
+  height: 36px;
+  border-color: var(--glass-tile-rim);
+  border-radius: var(--glass-inner-radius);
+  background: var(--glass-tile);
+  box-shadow: var(--glass-tile-shadow);
 }
-#root .board > header,
-#root .board > footer { box-shadow: var(--glass-light) }
-#root .boardContext .intent input,
-#root .graphSidebar :is(input, select),
-#root .graphToolRow :is(input, select),
-#root .copy textarea,
+#root .graphEditorTools .graphBreadcrumb { padding: 3px; gap: 4px }
+#root :is(.graphSidebar, .graphToolRow, .copy) :is(input, select, textarea),
 #root .route select {
-  background: var(--glass-field);
-  border-color: var(--glass-rim);
-  color: var(--glass-color);
-  border-radius: 9px;
-  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--glass-rim) 28%, transparent);
+  background: var(--glass-well);
+  border-color: var(--glass-tile-rim);
+  border-radius: var(--glass-inner-radius);
 }
 #root :is(.save, .collaborationStatus, .graphPath, .graphToolbar > span, .editTitle small, .commentCard p) {
   color: var(--glass-muted);
@@ -46,8 +60,11 @@
   --xy-controls-button-border-color: var(--glass-rim);
   --xy-edge-label-color: var(--glass-color);
   --xy-edge-label-background-color: var(--glass-base);
-  background: var(--glass-wash);
+  background: color-mix(in srgb, var(--glass-base) 70%, transparent);
 }
+#root .graphToolbar { padding-inline: calc(var(--glass-inset) + 4px) }
+#root .graphBody { gap: var(--glass-inset); padding: 0 var(--glass-inset) var(--glass-inset) }
+#root .graphCanvas { overflow: hidden; min-height: 0 }
 #root :is(.graphLegend, .graphCanvas .react-flow__controls) {
   background: var(--glass-pane);
   color: var(--glass-color);
@@ -56,7 +73,8 @@
   overflow: hidden;
   box-shadow: var(--glass-light), var(--glass-shadow);
 }
-#root .sketchGraphNode { border-radius: 16px }
+#root .sketchGraphNode { border-radius: var(--glass-tile-radius); background: var(--glass-tile); box-shadow: var(--glass-light), 0 2px 6px #0002 }
+#root .sketchGraphPreview > img { border-radius: var(--glass-inner-radius) }
 #root .sketchGraphNodeTitle { border-color: var(--glass-rim) }
 #root .sketchGraphNodeTitle span {
   background: var(--glass-field);
@@ -65,26 +83,49 @@
 }
 #root .react-flow__node.selected .sketchGraphNode { outline-color: var(--glass-focus) }
 #root .graphSidebar {
-  border-color: var(--glass-rim);
-  box-shadow: inset 1px 0 0 var(--glass-top);
+  display: grid;
+  align-content: start;
+  gap: var(--glass-inset);
+  border: 0;
+  padding: 0;
+  background: transparent;
 }
+#root :is(.graphSettings, .graphInspectorActions) { padding: 12px }
+#root .graphSettings h2 { margin: 0 0 10px; font-size: 16px; letter-spacing: -.02em }
+#root .graphSettings label:last-child { margin-bottom: 0 }
+#root .graphSettings :is(input, select) { min-height: 34px }
+#root .graphEndpoints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 14px }
+#root .graphEndpoints div { border-radius: var(--glass-inner-radius); background: var(--glass-well); padding: 7px 8px; min-width: 0 }
+#root .graphEndpoints dt { font-size: 11px; color: var(--glass-muted) }
+#root .graphEndpoints dd { margin: 3px 0 0; overflow-wrap: anywhere }
+#root .graphInspectorActions { display: grid; gap: 3px }
 #root .graphSidebar button {
-  border-radius: 999px;
-  background: var(--glass-button);
-  border-color: var(--glass-rim);
-  color: var(--glass-color);
-  box-shadow: var(--glass-light), var(--glass-shadow);
+  margin: 0;
+  min-height: 36px;
+  text-align: start;
+  border: 0;
+  border-radius: var(--glass-inner-radius);
+  background: transparent;
+  color: var(--glass-focus);
 }
 #root .graphSidebar button:hover:enabled { background: var(--glass-press) }
-#root .commentCard { border-radius: 12px }
+#root .graphSidebar .graphDelete { color: var(--sketch-error) }
+#root .commentCard { border-radius: var(--glass-inner-radius) }
 #root .commentCard.active { box-shadow: var(--glass-light), inset 3px 0 0 var(--glass-focus) }
 #root .commentCard .commentHeading { color: var(--glass-color) }
 #root .commentOverlay .commentMarker:not(.active) {
   background: var(--glass-pane);
   box-shadow: var(--glass-light), var(--glass-shadow);
 }
-#root :is(.editPanel, .advice) { border-color: var(--glass-rim) }
-#root .editPanel { box-shadow: var(--glass-light) }
+#root .editPanel {
+  margin: 2px var(--glass-inset) 4px;
+  padding: 7px 9px;
+  border: 1px solid var(--glass-tile-rim);
+  border-radius: var(--glass-tile-radius);
+  background: var(--glass-tile);
+  box-shadow: var(--glass-tile-shadow);
+}
+#root .editTitle > small:empty { display: none }
 #root .editTitle small {
   opacity: 1;
   padding: 1px 6px;
@@ -92,11 +133,17 @@
   background: var(--glass-field);
 }
 #root .editBody p { opacity: 1; color: var(--glass-muted) }
-#root .editComparison figcaption { color: var(--glass-muted) }
+#root .editPlan { margin: 7px 0; padding: 6px 10px; background: var(--glass-well); box-shadow: none; border-radius: var(--glass-inner-radius) }
+#root .editPlan p { margin: 3px 0 }
+#root .editPlan ol { margin: 4px 0; padding-inline-start: 20px }
+#root .editComparison figure { padding: 5px; border: 1px solid var(--glass-tile-rim); border-radius: var(--glass-inner-radius); background: var(--glass-well) }
+#root .editComparison figcaption { padding: 2px 5px; color: var(--glass-color); font-weight: 600 }
+#root .editComparison img { border-radius: 10px; height: clamp(104px, 17vh, 160px) }
+#root .editBody > .commentTools { margin: 6px 0 0 }
 
 #root :is(.commentPopover, .moreMenu, .commentActions, .graphMore > div, .glassConfirm) {
   border: 1px solid var(--glass-rim);
-  border-radius: 16px;
+  border-radius: var(--glass-tile-radius);
   box-shadow: var(--glass-light), var(--glass-float-shadow);
 }
 #root :is(.moreMenu fieldset > button, .commentActions > button) { background: transparent }
@@ -165,4 +212,13 @@
   #root .glassConfirm:open { animation: none }
   #root .canvas .excalidraw .App-toolbar .ToolIcon__icon { transition: none }
   #root .canvas .excalidraw .App-toolbar .ToolIcon:active .ToolIcon__icon { scale: none }
+}
+
+@media (max-width: 450px) {
+  #root .board { --glass-inset: 6px; --glass-tile-radius: 18px }
+  #root .board h1 { font-size: 15px }
+  #root .graphBody { flex-direction: column }
+  #root .graphSidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: min(180px, 34dvh) }
+  #root .graphSettings:has(.graphEndpoints) { grid-column: 1 / -1 }
+  #root .graphSettings:has(.graphEndpoints) ~ .graphInspectorActions { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)) }
 }
