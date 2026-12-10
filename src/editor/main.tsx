@@ -5,13 +5,14 @@ import './liquid-glass.css';
 import glass from '../ui/Glass.module.css';
 import {mountGlassOptics} from '../ui/glass-optics.ts';
 import {loadGlass} from '../ui/load-glass.ts';
+import {pauseGlassOnViewportMove} from '../ui/glass-viewport.ts';
 import {startBridge} from './bridge.ts';
 import {initializeAppearance} from './appearance.ts';
 initializeAppearance();
 const container=document.getElementById('root')!;
 container.classList.add(glass.theme!);
 mountGlassOptics();
-void loadGlass(container,glass.lens!,glass.tinted!);
+void loadGlass(container,glass.lens!,glass.tinted!,pauseGlassOnViewportMove);
 (globalThis as {EXCALIDRAW_ASSET_PATH?:string}).EXCALIDRAW_ASSET_PATH='/sketch-reference-assets/';
 const sessionId=new URLSearchParams(location.search).get('sessionId');
 void import('./App.tsx').then(({SketchApp})=>{

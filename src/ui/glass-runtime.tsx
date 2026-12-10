@@ -2,6 +2,7 @@ import {createPortal,flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {GlassLayer,GLASS_CSS} from './vendor/liquid-glass/glass-layer.tsx';
 import {BLUR,TINT,cardOptics} from './vendor/liquid-glass/glass-card.tsx';
+import {GLASS_VIEWPORT_MOVE,GLASS_VIEWPORT_SETTLED} from './glass-viewport.ts';
 
 const card=cardOptics();
 const glassRoot='[data-sketch-glass-root]';
@@ -15,7 +16,7 @@ const pane=cardOptics(.6,{
 
 /** Paint only plugin-owned controls. The real buttons keep their focus, hit
  * targets and click handlers. The detached React root only renders portals. */
-export function mount(root:HTMLElement,lensClass:string,tintedClass:string) {
+export function mount(root:HTMLElement,lensClass:string,tintedClass:string,pauseSnapshotsDuringViewportMove=false) {
  const document=root.ownerDocument;
  const style=document.createElement('style');
  style.textContent=GLASS_CSS;
@@ -24,6 +25,16 @@ export function mount(root:HTMLElement,lensClass:string,tintedClass:string) {
  const selector=`.${CSS.escape(lensClass)},[data-sketch-glass-card],.canvas .excalidraw .App-toolbar`;
  const controls=new Map<HTMLElement,{id:number;slot:HTMLSpanElement}>();
  let key=0,frame=0;
+ let viewportIdle=0;
+ const snapshotPaused=pauseSnapshotsDuringViewportMove?()=>viewportIdle!==0:undefined;
+ const onViewportMove=()=>{
+  clearTimeout(viewportIdle);
+  viewportIdle=window.setTimeout(()=>{
+   viewportIdle=0;
+   for(const element of controls.keys())element.dispatchEvent(new Event(GLASS_VIEWPORT_SETTLED));
+  },160);
+ };
+ if(snapshotPaused)window.addEventListener(GLASS_VIEWPORT_MOVE,onViewportMove);
 
  const sync=()=>{
   const targets=new Set(root.querySelectorAll<HTMLElement>(selector));
@@ -59,8 +70,8 @@ export function mount(root:HTMLElement,lensClass:string,tintedClass:string) {
    const layer=drawingTools
     ? <GlassLayer material="tinted" swell={false} backdrop={localBackdrop}/>
     : isLens
-     ? <GlassLayer material={element.classList.contains(tintedClass)?'tinted':'clear'} backdrop={localBackdrop}/>
-     : <GlassLayer tint={isPane ? .6 : TINT} blur={isPane?10.25:BLUR} optics={isPane?pane:card} swell={false} backdrop={isPane?glassRoot:localBackdrop}/>;
+     ? <GlassLayer material={element.classList.contains(tintedClass)?'tinted':'clear'} backdrop={localBackdrop} snapshotPaused={snapshotPaused}/>
+     : <GlassLayer tint={isPane ? .6 : TINT} blur={isPane?10.25:BLUR} optics={isPane?pane:card} swell={false} backdrop={isPane?glassRoot:localBackdrop} snapshotPaused={snapshotPaused}/>;
    return createPortal(layer,slot,id.toString());
   }));
  };
@@ -83,6 +94,7 @@ export function mount(root:HTMLElement,lensClass:string,tintedClass:string) {
 
  return ()=>{
   cancelAnimationFrame(frame);
+  if(snapshotPaused){window.removeEventListener(GLASS_VIEWPORT_MOVE,onViewportMove);clearTimeout(viewportIdle);}
   observer.disconnect();
   themeObserver.disconnect();
   for(const [element,coat] of controls){coat.slot.remove();delete element.dataset.glassHost;}

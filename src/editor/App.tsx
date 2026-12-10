@@ -26,6 +26,7 @@ import {startBridge,stageImage,insertAdvice,insertComment,openWebReview,closeBoa
 import type {CommentRequest} from '../core/comment-context.ts';
 import {GraphWorkspace} from './graph-workspace.tsx';
 import glass from '../ui/Glass.module.css';
+import {notifyGlassViewportMove} from '../ui/glass-viewport.ts';
 import {GlassConfirmation,type Confirmation} from './GlassConfirmation.tsx';
 import {GraphEditorTools,type GraphEditorProps} from './graph-tools.tsx';
 const labels={clean:'已保存',dirty:'未保存',saving:'正在保存',error:'保存失败',conflict:'版本冲突'};
@@ -142,6 +143,7 @@ function Board({owner,initial,latestAdvice,routes,onReload,registerClose,graph}:
   const previous=lastView.current;
   if(!previous||previous.zoom.value!==appState.zoom.value||previous.scrollX!==appState.scrollX||previous.scrollY!==appState.scrollY){
    lastView.current=captureView(appState);
+   if(previous)notifyGlassViewportMove();
   }
   if(!pending)updates.accept(elements,appState as unknown as Record<string,unknown>);
  };

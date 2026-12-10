@@ -1,5 +1,5 @@
-/* Glass is applied to editor chrome. Document pixels, graph handles and exported
-   images are untouched. Refractive scopes stay small during drawing and panning. */
+/* Glass is applied to editor chrome. Backdrop scopes are set per surface and
+   stay fixed during viewport movement. Drawing, graph handles and exports are untouched. */
 #root .board {
   background: var(--glass-wash);
   color: var(--glass-color);

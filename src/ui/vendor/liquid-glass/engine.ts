@@ -213,6 +213,8 @@ export type GlassView = {
    * itself has not, as on scroll: the layers are painted again, sizes and colours are not re-read.
    */
   repaint?: boolean
+  /** DSH experiment: keep existing backdrop textures while the viewport moves. */
+  snapshotPaused?: (() => boolean) | undefined
   visible: boolean
   /** Advance springs; return true while anything still moves. */
   step: (dt: number, reducedMotion: boolean) => boolean
@@ -2441,6 +2443,7 @@ function createEngine(): GlassEngine | null {
     // the layers are painted here, on plain 2D canvases, and put into their textures at the end.
     const unit = m.unit
     const r = m.refraction
+    const snapshotPaused = v.snapshotPaused?.()
     /** The layers are the ones this view was last drawn with. */
     let fresh = true
     let p: Painted | undefined
@@ -2458,7 +2461,7 @@ function createEngine(): GlassEngine | null {
       const sized = p.w === devW && p.h === devH && p.skip === skip
       // (A texture that holds only a part of the picture is painted again once the glass reads past it.)
       const held = holds(p.held, part)
-      fresh = !repaint && sized && held && now - p.at < REPAINT_EVERY
+      fresh = sized && held && (!!(snapshotPaused && p.back.tex) || (!repaint && now - p.at < REPAINT_EVERY))
       if (!fresh) {
         // The page's picture, smaller where the frost never reads it at full size (BACK_SKIP),
         // and fitted to its canvas, so that it covers the glass's canvas exactly as before.
@@ -2515,10 +2518,11 @@ function createEngine(): GlassEngine | null {
       const ah = Math.max(2, Math.ceil((m.height + 2 * reach) * AROUND_SCALE))
       const now = performance.now()
       if (refresh || (f.live && repaint) || a.w !== aw || a.h !== ah || a.reach !== reach) a.due = true
-      if (a.due && a.w && busy && !f.live && now - a.at < AROUND_WAIT) {
+      const due = a.due && !(snapshotPaused && a.pic.tex)
+      if (due && a.w && busy && !f.live && now - a.at < AROUND_WAIT) {
         // It waits for all to be still (see AROUND_WAIT): the picture it has is kept meanwhile.
         a.busy = true
-      } else if (a.due && a.w && now - a.at < AROUND_EVERY) {
+      } else if (due && a.w && now - a.at < AROUND_EVERY) {
         if (!a.timer)
           a.timer = window.setTimeout(
             () => {
@@ -2529,7 +2533,7 @@ function createEngine(): GlassEngine | null {
             },
             AROUND_EVERY - (now - a.at),
           )
-      } else if (a.due) {
+      } else if (due) {
         a.due = false
         if (around.canvas.width !== aw || around.canvas.height !== ah) {
           around.canvas.width = aw

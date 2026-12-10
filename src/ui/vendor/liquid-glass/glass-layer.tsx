@@ -42,6 +42,7 @@
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
+import { GLASS_VIEWPORT_SETTLED } from '../../glass-viewport.ts'
 import {
   BUD,
   DESIGN_HEIGHT,
@@ -163,6 +164,8 @@ export type GlassLayerProps = {
   backdrop?: string
   /** Clear glass: repaint the backdrop every frame (for animated content behind the glass). */
   live?: boolean
+  /** DSH opt-in: keep existing backdrop textures during viewport movement. */
+  snapshotPaused?: (() => boolean) | undefined
   /**
    * Clear glass that travels or grows over a still page (an accordion's tiles): the picture of
    * the page is taken this many px wider on every side, and the glass keeps reading from it
@@ -509,6 +512,7 @@ export function GlassLayer({
   blur = 0,
   backdrop,
   live = false,
+  snapshotPaused,
   slack = 0,
   except,
   trigger,
@@ -683,6 +687,7 @@ export function GlassLayer({
       ctx,
       dirty: true,
       visible: false,
+      snapshotPaused,
       // What this glass is, for the light of a press (see GLOW in engine.ts): one that swells is a
       // button and takes the flash of a press; one that holds still (a card) is a surface.
       button: swell,
@@ -1244,6 +1249,11 @@ export function GlassLayer({
     ro.observe(host)
     // The host's owner resized it by hand and says so (see the top of this file).
     host.addEventListener('glass-measure', dirty)
+    const refreshSnapshot = () => {
+      page.stale = true
+      dirty()
+    }
+    if (snapshotPaused) host.addEventListener(GLASS_VIEWPORT_SETTLED, refreshSnapshot)
     // Content changes (label, selected state) re-check the droplet and colours.
     const mo = new MutationObserver(dirty)
     mo.observe(host, {
@@ -1280,6 +1290,7 @@ export function GlassLayer({
       io.disconnect()
       ro.disconnect()
       host.removeEventListener('glass-measure', dirty)
+      if (snapshotPaused) host.removeEventListener(GLASS_VIEWPORT_SETTLED, refreshSnapshot)
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
       target.removeEventListener('pointerdown', onDown)
@@ -1297,7 +1308,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
+  }, [material, backdrop, live, snapshotPaused, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
 
   return (
     <>

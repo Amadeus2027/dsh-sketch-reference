@@ -5,6 +5,7 @@ import type {NonDeletedExcalidrawElement} from '@excalidraw/excalidraw/element/t
 import type {Drawing} from '../core/contracts.ts';
 import {anchorStatus, type GraphAnchor, type GraphContent, type GraphEdge, type GraphNode} from '../core/graph.ts';
 import type {GraphThumbnails} from './graph-thumbnails.ts';
+import {notifyGlassViewportMove} from '../ui/glass-viewport.ts';
 import '@xyflow/react/dist/style.css';
 
 const controlLabels = {
@@ -115,7 +116,13 @@ export function GraphCanvas({theme, content, contentRef, thumbnails, revisions, 
    <ReactFlow ariaLabelConfig={controlLabels} onInit={onInit} colorMode={theme} nodes={flowNodes} edges={flowEdges} nodeTypes={nodeTypes} defaultViewport={content.viewport} onlyRenderVisibleElements nodesDraggable={!layoutLocked} nodesConnectable={!locked} elementsSelectable={!locked} selectNodesOnDrag={false} deleteKeyCode={null}
     onNodesChange={changeNodes} onEdgesChange={changes=>selectionChanges('edge',changes)}
     onNodeDragStop={checkpoint}
-    onMove={(_event,viewport:Viewport)=>{const old=contentRef.current.viewport;if(!layoutLocked&&(viewport.x!==old.x||viewport.y!==old.y||viewport.zoom!==old.zoom))layout({...contentRef.current,viewport});}}
+    onMove={(_event,viewport:Viewport)=>{
+     const old=contentRef.current.viewport;
+     if(viewport.x!==old.x||viewport.y!==old.y||viewport.zoom!==old.zoom){
+      notifyGlassViewportMove();
+      if(!layoutLocked)layout({...contentRef.current,viewport});
+     }
+    }}
     onMoveEnd={checkpoint}
     onNodeDoubleClick={(_e,n)=>openNode(n.id)} onPaneClick={clearSelection} onConnect={connect} edgesReconnectable={!locked} onReconnect={reconnect}>
     <Background/><Controls showInteractive={false}/>
