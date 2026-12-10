@@ -72,10 +72,11 @@ export function WebReview({owner,read,onBack,onInsert}:{owner:Owner;read:WebFile
  return <section className={css.webReview} aria-label="网页批注">
   <header>
    <strong>网页批注</strong>
-   {page&&<div className={css.webModes} role="group" aria-label="预览模式">
-    <button className={glass.lens} type="button" aria-pressed={!marking} onClick={()=>setMarking(false)}>浏览</button>
+   {/* Mount the glass with the panel so its first frame can run while HTML loads. */}
+   <div className={css.webModes} role="group" aria-label="预览模式">
+    <button className={glass.lens} type="button" aria-pressed={!marking} disabled={!page} onClick={()=>setMarking(false)}>浏览</button>
     <button className={glass.lens} type="button" aria-pressed={marking} disabled={!loaded||busy} onClick={()=>setMarking(true)}>圈选区域</button>
-   </div>}
+   </div>
    <button className={`${css.back} ${glass.lens}`} onClick={onBack}>返回草图</button>
   </header>
   <form className={css.location} data-sketch-glass-backdrop onSubmit={e=>{e.preventDefault();void open();}}>

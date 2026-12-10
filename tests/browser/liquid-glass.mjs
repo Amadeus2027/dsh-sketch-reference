@@ -156,13 +156,19 @@ try{
  await editor.getByRole('button',{name:'修改提议 ⌃',exact:true}).click();
  await editor.getByRole('button',{name:'网页批注',exact:true}).click();
  const review=page.getByRole('region',{name:'网页批注'});
+ const markRegion=review.getByRole('button',{name:'圈选区域',exact:true});
+ if(variant==='after'){
+  await expect(markRegion).toBeDisabled();
+  // Host-side portals draw asynchronously. Give software WebGL time to paint
+  // its first frame, and require it before opening any preview HTML.
+  await expect(markRegion).toHaveAttribute('data-glass-ready','',{timeout:20000});
+ }
  await review.getByLabel('工作区 HTML 路径').fill(relative(workspace,fixture).replaceAll('\\','/'));
  await review.getByRole('button',{name:'打开网页'}).click();
  const login=page.frameLocator('iframe[title="网页排版预览"]').getByRole('button',{name:'登录',exact:true});
  await expect(login).toBeVisible();
  await expect(login).toHaveCSS('background-color','rgb(56, 105, 77)');
- await review.getByRole('button',{name:'圈选区域'}).click();
- if(variant==='after')await expect(review.getByRole('button',{name:'圈选区域'})).toHaveAttribute('data-glass-ready','');
+ await markRegion.click();
  const target=await login.boundingBox();
  await page.mouse.click(target.x+target.width/2,target.y+target.height/2);
  await review.getByLabel('修改意见').fill('确认登录按钮在手机上易点按');
