@@ -23,6 +23,56 @@ button{margin-top:18px;background:#38694d;color:white;font-weight:650;border:0} 
 <label for="password">密码</label><input id="password" type="password" value="example">
 <button type="button">登录</button><small>静态页面 · 本示例不会提交数据</small></main></html>`);
 
+// A saturated scene tests the composited UI over real canvas content, including
+// Excalidraw's dark-theme filter. The six pigments repeat on every other row.
+const palette=['#000000','#ffffff','#ff0000','#0000ff','#ffff00','#00ff00'];
+const checkerboard=Array.from({length:160},(_,index)=>{
+ const column=index%16,row=Math.floor(index/16);
+ const color=palette[(column+row*3)%palette.length];
+ return {...demoScenes.root.scene.elements[0],id:`contrast-cell-${index}`,seed:index+1,
+  x:(column-3)*80,y:(row-2)*100,width:80,height:100,
+  roughness:0,strokeColor:color,backgroundColor:color};
+});
+// Minimum WCAG contrast at the sampled points on 9c3598d, DSH 0.2.3-alpha.2,
+// Chromium/SwiftShader at 1500×960. Floors allow roughly one sRGB level of
+// compositing variance while preserving the measured text contrast.
+const contrastFloor={
+ light:{toolbar:15.05,panel:5.74}, // Measured 15.213 and 5.799.
+ dark:{toolbar:14.63,panel:10.65}, // Measured 14.798 and 10.798.
+};
+
+function renderedToolbarTone(toolbar,theme){
+ return toolbar.locator('canvas').evaluate((layer,theme)=>{
+  const rgba=layer.getContext('2d').getImageData(layer.width>>1,layer.height>>1,1,1).data;
+  return rgba[3]>100&&(theme==='dark'?rgba[0]<126:rgba[0]>155);
+ },theme);
+}
+
+async function sampleContrast(editor,locator,foreground,hideInk,path){
+ const ink=await foreground.evaluate(element=>getComputedStyle(element).color);
+ await locator.screenshot({path,animations:'disabled'});
+ // Keep the surface and its dimensions in the real compositor while avoiding
+ // antialiased glyph pixels. Sample at 25%, 50%, and 75% of its horizontal midline.
+ const clean=await locator.screenshot({style:hideInk,animations:'disabled'});
+ return editor.evaluate(async({png,ink})=>{
+  const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],{type:'image/png'}));
+  const canvas=new OffscreenCanvas(bitmap.width,bitmap.height),ctx=canvas.getContext('2d');
+  ctx.drawImage(bitmap,0,0);
+  const samples=[.25,.5,.75].map(x=>Array.from(ctx.getImageData(Math.floor(x*bitmap.width),Math.floor(bitmap.height*.5),1,1).data).slice(0,3));
+  bitmap.close();
+  ctx.fillStyle=ink;
+  ctx.fillRect(0,0,1,1);
+  const foreground=Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3);
+  const luminance=rgb=>rgb.map(channel=>channel/255).map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4)
+   .reduce((sum,value,index)=>sum+value*[.2126,.7152,.0722][index],0);
+  const contrast=samples.map(sample=>{
+   const a=luminance(sample),b=luminance(foreground);
+   return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  });
+  return {foreground,samples,contrast,minimum:Math.min(...contrast)};
+ },{png:clean.toString('base64'),ink});
+}
+
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'/usr/bin/chromium',
  args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 try{
@@ -32,9 +82,7 @@ try{
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await prepareHost(page,url,{softwareRendering:true});
- const sessionId=await hostContext(page,'create',workspace);
  const nativeInput=page.locator('[contenteditable=true]');
- await nativeInput.fill('保留原生聊天草稿');
  const entry=page.getByRole('button',{name:'打开手绘参考板',exact:true});
  const open=async()=>{await entry.click();return editorFrame(page);};
  const call=(method,owner,payload)=>page.evaluate(async({method,owner,payload})=>{
@@ -43,6 +91,45 @@ try{
   if(!result.ok)throw Error(result.error.message);
   return result.value;
  },{method,owner,payload});
+ if(variant==='after'){
+  const contrastSession=await hostContext(page,'create',workspace);
+  const {owner}=await call('drawing/get',null,{sessionId:contrastSession});
+  await call('drawing/save',owner,{expectedRevision:null,mutationId:crypto.randomUUID(),goal:'玻璃对比度回归',
+   scene:{elements:checkerboard,appState:{viewBackgroundColor:'#ffffff'},files:{}}});
+  const editor=await open();
+  await editor.waitForFunction(count=>{
+   try{return window.__sketchEditor().getSceneElements().length===count;}catch{return false;}
+  },checkerboard.length);
+  const toolbar=editor.locator('.canvas .excalidraw .App-toolbar').first();
+  const menuButton=editor.getByRole('button',{name:'更多操作'});
+  const panel=editor.locator('.moreMenu');
+  const metrics={};
+  for(const theme of ['light','dark']){
+   await hostContext(page,'theme',theme);
+   await editor.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
+   await expect(toolbar).toHaveAttribute('data-glass-ready','');
+   await expect.poll(()=>renderedToolbarTone(toolbar,theme)).toBe(true);
+   await page.mouse.move(1,1);
+   metrics[theme]={toolbar:await sampleContrast(editor,toolbar,toolbar.locator('.ToolIcon__icon').first(),
+    '.App-toolbar .ToolIcon__icon, .App-toolbar .ToolIcon__keybinding { visibility: hidden !important }',
+    join(output,`contrast-toolbar-${theme}.png`))};
+   await menuButton.click();
+   await expect(panel).toHaveAttribute('data-glass-ready','');
+   await expect(panel).toHaveAttribute('data-glass-tone',theme);
+   await page.mouse.move(1,1);
+   metrics[theme].panel=await sampleContrast(editor,panel,panel.locator('legend').first(),
+    '.moreMenu :is(legend, button, label, small, svg) { color: transparent !important }',
+    join(output,`contrast-panel-${theme}.png`));
+   await page.keyboard.press('Escape');
+  }
+  await writeFile(join(output,'contrast.json'),JSON.stringify(metrics,null,2)+'\n');
+  for(const [theme,surfaces] of Object.entries(metrics))for(const [surface,{minimum}] of Object.entries(surfaces)){
+   assert(minimum>=contrastFloor[theme][surface],`${theme} ${surface} contrast ${minimum.toFixed(3)} < ${contrastFloor[theme][surface]}`);
+  }
+  await editor.getByRole('button',{name:'返回聊天 ×'}).click();
+ }
+ const sessionId=await hostContext(page,'create',workspace);
+ await nativeInput.fill('保留原生聊天草稿');
  const {owner}=await call('drawing/get',null,{sessionId});
  const kinds=['root','login','product'];
  const ids={root:'root',login:crypto.randomUUID(),product:crypto.randomUUID()};
@@ -67,10 +154,7 @@ try{
      const toolbar=editor.locator('.canvas .excalidraw .App-toolbar').first();
      await expect(toolbar).toHaveAttribute('data-glass-ready','');
      await expect(toolbar.locator('canvas')).toHaveCSS('filter','none');
-     await expect.poll(()=>toolbar.locator('canvas').evaluate((layer,theme)=>{
-      const rgba=layer.getContext('2d').getImageData(layer.width>>1,layer.height>>1,1,1).data;
-      return rgba[3]>100&&(theme==='dark'?rgba[0]<126:rgba[0]>155);
-     },theme)).toBe(true);
+     await expect.poll(()=>renderedToolbarTone(toolbar,theme)).toBe(true);
     }
    }
    if(name==='web'&&variant==='after')await expect(locator.getByRole('button',{name:'圈选区域'})).toHaveAttribute('data-glass-tone',theme);
