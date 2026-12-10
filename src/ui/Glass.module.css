@@ -51,8 +51,11 @@
   color: var(--glass-color);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
-  backdrop-filter: var(--glass-edge-optics);
   transition: scale .37s var(--glass-spring), box-shadow .2s ease;
+}
+/* Test URL syntax directly: custom properties defer validation until computed value time. */
+@supports (backdrop-filter: url("#dsh-sketch-glass-rim")) {
+  .theme .lens, .lens.theme { backdrop-filter: var(--glass-edge-optics) }
 }
 .theme .lens:is(:hover,:focus-visible):not(:disabled), .lens.theme:is(:hover,:focus-visible):not(:disabled) {
   box-shadow: var(--glass-light), 0 0 0 2px color-mix(in srgb,var(--glass-focus) 24%,transparent), var(--glass-shadow);

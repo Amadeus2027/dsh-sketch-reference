@@ -127,7 +127,9 @@
 #root .canvas .excalidraw .App-toolbar {
   background: var(--glass-tool-surface);
   backdrop-filter: blur(5px);
-  backdrop-filter: var(--glass-edge-optics);
+}
+@supports (backdrop-filter: url("#dsh-sketch-glass-rim")) {
+  #root .canvas .excalidraw .App-toolbar { backdrop-filter: var(--glass-edge-optics) }
 }
 /* Excalidraw inverts all of its canvases in dark mode. The material is already
    rendered in the correct theme and must keep its own colors. */
