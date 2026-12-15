@@ -28,7 +28,12 @@ export function apply(ctx){
   if(task.includes('FAIL'))throw new Error('Synthetic native model failure');
   if(task.includes('CANCEL'))await new Promise((resolve,reject)=>{const timer=setTimeout(resolve,60000);request.signal.addEventListener('abort',()=>{clearTimeout(timer);reject(request.signal.reason);},{once:true});});
   const directoryMatch=/CHANGE_DIRECTORY=(\S+)/.exec(task)?.[1],directory=directoryMatch?decodeURIComponent(directoryMatch):undefined;
-  if(directory){const session=ctx.get('sessions').get(request.sessionId),service=ctx.get('workingDirectory');if(!session||!service)throw new Error('Directory test requires alpha.2 workingDirectory');if(service.get(session)!==directory){yield* tool('working_directory',{cd:directory});return;}}
+  if(directory){const session=ctx.get('sessions').get(request.sessionId),service=ctx.get('workingDirectory');if(!session||!service)throw new Error('Directory test requires workingDirectory');if(service.get(session)!==directory){
+   // Current DSH moved directories to Host operations; older DSH offered the working_directory tool.
+   const agent=typeof service.set==='function'?ctx.get('agents')?.get(request.sessionId):undefined;
+   if(agent){await service.set(agent,directory);yield* tool('sketch_read',{});return;}
+   yield* tool('working_directory',{cd:directory});return;
+  }}
   if(task.includes('READ_VISUAL')&&request.messages.slice(index+1).some(m=>m.role==='tool'&&m.isError)){yield* text('SKETCH_VISUAL_REFUSED：图片读取失败，未修改草图。');return;}
   if(task.includes('FOCUS_STATE')&&request.messages.slice(index+1).some(m=>m.role==='tool'&&m.isError)){yield* text('SKETCH_FOCUS_REFUSED：草图工具拒绝读取，请重新设置或清除重点。');return;}
   if(request.messages.slice(index+1).filter(m=>m.role==='tool').length>12){yield* text('SKETCH_TEST_LIMIT：测试工具调用未收敛，停止模拟。');return;}

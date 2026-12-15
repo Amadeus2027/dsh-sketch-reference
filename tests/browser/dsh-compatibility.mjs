@@ -62,7 +62,7 @@ try{
   await frame.getByLabel('这张图准备用来做什么？').fill('目录变化后的保存');await frame.getByRole('status').filter({hasText:'已保存'}).waitFor();const updated=await capture();assert.equal(updated.owner.cwd,before.owner.cwd);assert.notEqual(updated.drawing.revision,before.drawing.revision);assert.deepEqual(updated.drawing.scene,before.drawing.scene);
   await assert.rejects(call('drawing/save',before.owner,{expectedRevision:before.drawing.revision,mutationId:crypto.randomUUID(),scene:before.drawing.scene,goal:'旧保存不得覆盖'}),/REVISION_CONFLICT/);
   assert.equal((await load()).drawing.revision,updated.drawing.revision);await writeFile(out+'/directory.json',JSON.stringify({originalOwnerPreserved:true,directoryChanged:true,iframeRetained:true,dataPreserved:true,newSave:true,oldCasRejected:true,realModel:false},null,2));
-  console.log('PASS directory: real native working_directory tool, same immutable owner/iframe/data, next save and stale-CAS protection.');
+ console.log('PASS directory: real host working-directory move (native tool or workingDirectory service), same immutable owner/iframe/data, next save and stale-CAS protection.');
  }
  assert.deepEqual(errors,[]);
 }catch(error){if(page)await page.screenshot({path:out+'/failure.png'}).catch(()=>{});throw error;}finally{await browser.close();}

@@ -1,5 +1,7 @@
 # 安装与发行
 
+当前源码新增 DSH Web `0.3.0-rc.2` 适配，见[本轮验证](maintenance-current-dsh-20261215.md)。正式 Latest 仍为 v0.7.1；新宿主需使用包含本次改动的源码或成功 CI 包，不能用旧 Release 代替。构建当前源码使用 Node 24.22.3 或满足所选 DSH 引擎要求的更新版本；无需升级 Excalidraw。
+
 v0.7.1 面向 DSH Web `0.2.1-alpha.1`、`0.2.1-alpha.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.2`。原 v0.7.0 正式包适用前两版。使用源码方式时，安装满足项目和宿主要求的 Node 与 pnpm。[具体回归范围](release-checklist-v0.7.1.md)
 
 ## 预构建包安装

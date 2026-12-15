@@ -39,6 +39,8 @@ Windows DSH alpha.2 的真实 DeepSeek 对话读取 4 张草图及关联，生�
 
 ## 快速开始
 
+需要 DSH **0.3.0 系列（当前预发行 `0.3.0-rc.2`）**？请使用包含[本轮适配](docs/maintenance-current-dsh-20261215.md)的源码或对应 CI 包；下面的 v0.7.1 Release 下载尚不包含这些改动。
+
 | 插件版本 | DSH Web |
 | --- | --- |
 | v0.7.1 | `0.2.1-alpha.1`、`0.2.1-alpha.2`、`0.2.2-rc.5`、`0.2.3-alpha.2` |
