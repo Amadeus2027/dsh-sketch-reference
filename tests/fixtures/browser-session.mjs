@@ -12,7 +12,11 @@ export async function prepareHost(page,url,{expectSketch=true}={}){
  const choose=page.getByRole('button',{name:'Choose workspace',exact:true});
  if(await choose.isVisible()){
   await choose.click();const existing=page.getByRole('menuitem',{name:'dsh-sketch-reference',exact:true});await existing.waitFor({state:'visible',timeout:1000}).catch(()=>{});
-  if(await existing.isVisible())await existing.click();else{await page.getByRole('button',{name:'Edit path',exact:true}).click();const path=page.getByRole('textbox',{name:'Edit path',exact:true});await path.fill(process.cwd());await path.press('Enter');await page.getByRole('button',{name:'Open',exact:true}).click();}
+  if(await existing.isVisible())await existing.click();else if(await page.getByRole('menuitem',{name:'Add workspace…',exact:true}).isVisible().catch(()=>false)){
+   // Current DSH resolves its always-mounted browse surface inside the workspace menu.
+   await page.getByRole('menuitem',{name:'Add workspace…',exact:true}).click();
+   await page.getByRole('button',{name:'Edit path',exact:true}).click();const path=page.getByRole('textbox',{name:'Edit path',exact:true});await path.fill(process.cwd());await path.press('Enter');await page.getByRole('button',{name:'Open',exact:true}).click();
+  }else{await page.getByRole('button',{name:'Edit path',exact:true}).click();const path=page.getByRole('textbox',{name:'Edit path',exact:true});await path.fill(process.cwd());await path.press('Enter');await page.getByRole('button',{name:'Open',exact:true}).click();}
  }
  if(expectSketch)await page.getByRole('button',{name:'打开手绘参考板'}).waitFor();
 }

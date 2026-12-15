@@ -6,10 +6,10 @@ import {resolve} from 'node:path';
 import {prepareHost,hostContext,installEditorInspection} from '../fixtures/browser-session.mjs';
 const url=process.env.DSH_SMOKE_URL;if(!url)throw Error('Set DSH_SMOKE_URL to a dedicated authenticated host URL');
 const out=process.env.DSH_TEST_OUTPUT??'test-results/graph/native';await mkdir(out,{recursive:true});const workspace=resolve(out,'workspace');await mkdir(workspace,{recursive:true});
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',headless:true});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??(process.platform==='win32'?'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe':'/usr/bin/chromium'),headless:true});
 const context=await browser.newContext({viewport:{width:1440,height:960}});await context.addInitScript(installEditorInspection);const page=await context.newPage();page.setDefaultTimeout(20000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
- await prepareHost(page,url);for(const name of ['继续','稍后配置']){const button=page.getByRole('button',{name,exact:true});if(await button.isVisible())await button.click();}await hostContext(page,'create',process.env.DSH_TEST_WORKSPACE??resolve(process.env.USERPROFILE,'Desktop'));const input=page.locator('[contenteditable=true]');await input.fill('全屏切换保留原生草稿（不发送）');
+ await prepareHost(page,url);for(const name of ['继续','稍后配置']){const button=page.getByRole('button',{name,exact:true});if(await button.isVisible())await button.click();}await hostContext(page,'create',process.env.DSH_TEST_WORKSPACE??process.cwd());const input=page.locator('[contenteditable=true]');await input.fill('全屏切换保留原生草稿（不发送）');
  await page.getByRole('button',{name:'打开手绘参考板',exact:true}).click();const iframe=page.locator('iframe[title="手绘参考板"]'),frame=page.frameLocator('iframe[title="手绘参考板"]');await frame.getByLabel('这张图准备用来做什么？').fill('全屏实机回归');
  await page.evaluate(()=>{window.__originalComposer=document.querySelector('[contenteditable=true]');window.__originalFrame=document.querySelector('iframe[title="手绘参考板"]');});const src=await iframe.getAttribute('src');
  const half=await iframe.boundingBox();assert(half.width<1100&&half.width>400);

@@ -39,6 +39,8 @@ More cases: [Web/UI and a five-page PPTX](docs/release-readiness-v0.6.0.md#b-真
 
 ## Quick start
 
+For the DSH **0.3.0 line (currently prerelease `0.3.0-rc.2`)**, use source or a CI package containing the [current compatibility changes](docs/maintenance-current-dsh-20261215.md). The v0.7.1 Release downloads below do not include them yet.
+
 | Plugin version | DSH Web |
 | --- | --- |
 | v0.7.1 | `0.2.1-alpha.1`, `0.2.1-alpha.2`, `0.2.2-rc.5`, `0.2.3-alpha.2` |

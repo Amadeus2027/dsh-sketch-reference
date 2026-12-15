@@ -1,0 +1,4 @@
+# Isolated test only. Measures real host operations for comment-polish without changing them.
+- insert:
+    - id: sketch-reference-test-hardening
+      name: './fixtures/pc-hardening.mjs'

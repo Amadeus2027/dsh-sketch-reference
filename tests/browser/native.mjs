@@ -2,6 +2,7 @@
 import {chromium,expect} from '@playwright/test';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
+import {realpathSync} from 'node:fs';
 import {prepareHost,hostContext,editorFrame,installEditorInspection} from '../fixtures/browser-session.mjs';
 const url=process.env.DSH_SMOKE_URL;if(!url)throw new Error('Dedicated DSH URL required');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'/usr/bin/chromium',args:['--no-sandbox']});
@@ -57,7 +58,7 @@ try{
  // The old owner can only be loaded by the matching lifecycle; no write to the new session.
  await page.waitForTimeout(300);const previous=await call('drawing/get',first,{sessionId:first.sessionId});assert.equal(previous.drawing.goal,'切换前最后一次编辑');
  await hostContext(page,'open',first.sessionId);frame=await editorFrame(page);await ready();assert.equal(await frame.getByLabel('这张图准备用来做什么？').inputValue(),'切换前最后一次编辑');assert((await input.innerText()).includes('原生化验收'));
- await hostContext(page,'createAt','/tmp/sketch-reference-native-workspace-test');await page.locator('iframe[title="手绘参考板"]').waitFor({state:'detached'});await button.click();frame=await editorFrame(page);await ready();const foreign=await load();assert.equal(foreign.owner.cwd,'/tmp/sketch-reference-native-workspace-test');assert.equal(foreign.drawing,null);assert.equal(foreign.latestAdvice,null);
+ await hostContext(page,'createAt','/tmp/sketch-reference-native-workspace-test');await page.locator('iframe[title="手绘参考板"]').waitFor({state:'detached'});await button.click();frame=await editorFrame(page);await ready();const foreign=await load();assert.equal(foreign.owner.cwd,realpathSync('/tmp/sketch-reference-native-workspace-test'));assert.equal(foreign.drawing,null);assert.equal(foreign.latestAdvice,null);
  await hostContext(page,'open',first.sessionId);frame=await editorFrame(page);await ready();
  await page.setViewportSize({width:900,height:700});await frame.getByRole('button',{name:'返回聊天 ×'}).click();await page.locator('iframe[title="手绘参考板"]').waitFor({state:'detached'});
  assert.equal(modelCalls,0);assert.deepEqual(errors,[]);
